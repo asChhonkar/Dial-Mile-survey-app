@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Watch survey: local app
 
-## Getting Started
+Survey (Design C) + local Supabase + APIs + dark analytics dashboard with an AI summary.
+Runs **on this computer only**. The dashboard has **no login**: it returns 404 in any production build.
 
-First, run the development server:
+Built from `../LOCAL-BUILD-PLAN.md`. Full build evidence: `BUILD-REPORT.md`.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Daily commands
+
+```
+cd survey-app
+npm run db:start        # start the local database (Docker Desktop must be running)
+npm run dev             # start the app
+# Survey:     http://localhost:3000/?src=test
+# Dashboard:  http://localhost:3000/dashboard
+# DB browser: http://localhost:54323  (Supabase Studio; check the port with `npx supabase status`)
+npm run seed / unseed   # add / remove demo data
+npm run db:stop         # stop the database (data is kept)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## First-time setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Docker Desktop running ("Engine running").
+2. `npm install`
+3. `npm run db:start`, then `npx supabase status` and copy the API URL and **Secret key** into `.env.local`
+   (start from `.env.example`; generate `IP_HASH_SALT` with the command in that file).
+4. `npm run dev`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## All scripts
 
-## Learn More
+| Script | Does |
+|---|---|
+| `npm run dev` | Next.js dev server on :3000 (runs `sync:survey` first) |
+| `npm run db:start` / `db:stop` | Start / stop local Supabase (data kept) |
+| `npm run db:reset` | Re-apply all migrations to an empty local DB (**deletes all data**) |
+| `npm run sync:survey` | Copy Design C + `survey-data.js` from `../survey-designs` into `public/` and wire the endpoints |
+| `npm run seed` / `unseed` | Insert ~300 demo responses + ~120 abandoned sessions / delete every `is_demo` row |
+| `npm test` | Vitest: unit + API integration (needs the local DB running) |
+| `npm run typecheck` / `lint` / `build` | Quality gates |
 
-To learn more about Next.js, take a look at the following resources:
+## Turning on the AI summary (optional)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Either run `ant auth login` in your own terminal and set `ANTHROPIC_USE_CLI_LOGIN=1` in `.env.local`,
+or set `ANTHROPIC_API_KEY=...` there. Restart `npm run dev`.
+`AI_SUMMARY_MOCK=1` shows a mock summary built from the real numbers (no API call).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Where things live
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `public/survey.html`, `public/shared/survey-data.js`: **generated** by `npm run sync:survey`. Edit the masters in `../survey-designs/` instead.
+- `supabase/migrations/`: the schema. The same files can be pushed to a cloud Supabase project later (`supabase link` + `supabase db push`).
+- `proxy.ts` + `lib/local-only.ts`: the production 404 guard for the dashboard. **Replace with real auth before any deployment.**

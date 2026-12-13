@@ -1,0 +1,78 @@
+import { z } from "zod";
+
+// Payload contract: SURVEY-SPEC.md §6 / WatchSurvey.buildPayload.
+// Source: SURVEY-SETUP-GUIDE.md §3.6 (tested against a real buildPayload payload).
+const text = (max: number) => z.string().trim().max(max);
+const optText = (max: number) => text(max).nullable();
+const textList = (maxItems: number) => z.array(text(80)).max(maxItems);
+const rupees = z.int().min(0).max(100_000_000).nullable();
+const src = z
+  .string()
+  .max(40)
+  .transform((s) => s.replace(/[^\w-]/g, "").slice(0, 40) || "direct");
+const design = z.enum(["A", "B", "C", "D", "E"]);
+
+export const responseSchema = z
+  .object({
+    id: z.uuid(),
+    survey_version: text(40),
+    design,
+    src,
+    started_at: z.iso.datetime(),
+    submitted_at: z.iso.datetime(),
+    completed: z.boolean(),
+    last_step: text(40),
+    device: z.enum(["mobile", "tablet", "desktop"]),
+    sell_pct: z.int().min(1).max(100),
+    buy_pct: z.int().min(1).max(100),
+    city: optText(80),
+    age: optText(20),
+    owned_count: optText(20),
+    brand: optText(80),
+    paid: rupees,
+    bought_when: optText(60),
+    box_papers: optText(30),
+    sold_before: optText(10),
+    sell_offer: rupees,
+    sell_answer: z.enum(["yes", "low", "never"]).nullable(),
+    sell_min_pct: z.int().min(0).max(100).nullable(),
+    trade_in: optText(30),
+    sell_mode: optText(60),
+    bought_used_before: optText(10),
+    budget: optText(40),
+    brands_wanted: textList(3),
+    buy_test: z
+      .array(
+        z.object({
+          watch_id: text(40),
+          new_price: z.int().min(0).max(100_000_000),
+          used_price: z.int().min(0).max(100_000_000),
+          answer: z.enum(["yes", "maybe", "no"]).nullable(),
+        })
+      )
+      .max(10),
+    barriers: textList(10),
+    convince: textList(3),
+    channel: optText(30),
+    interest: optText(30),
+    whatsapp: z.string().regex(/^[6-9]\d{9}$/).nullable(),
+    consent: z.boolean(),
+    consent_at: z.iso.datetime().nullable(),
+    user_agent: z.string().max(300),
+    hp: z.string().max(500),
+  })
+  .refine((d) => !d.whatsapp || d.consent, {
+    message: "A WhatsApp number needs consent",
+    path: ["consent"],
+  });
+
+export const progressSchema = z.object({
+  id: z.uuid(),
+  design,
+  src,
+  step: z.string().regex(/^[a-z_]{1,24}$/),
+  at: z.iso.datetime(),
+});
+
+export type SurveyResponse = z.infer<typeof responseSchema>;
+export type ProgressEvent = z.infer<typeof progressSchema>;

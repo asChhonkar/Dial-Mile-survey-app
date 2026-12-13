@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmtDuration, fmtInt, fmtPct } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 import { useSummaryView } from "../charts/use-summary-view";
+import { ShareDial } from "../charts/dial/Dial";
 
 interface Tile {
   key: string;
@@ -15,18 +16,21 @@ interface Tile {
   value: string;
   sub: ReactNode;
   icon: ReactNode;
+  /** Single rate 0..1: drawn as a small chronograph dial beside the value. */
+  rate?: number | null;
 }
 
 function tiles(k: Kpis): Tile[] {
   return [
     { key: "completed", label: "Completed", value: fmtInt(k.completed), sub: "responses submitted", icon: <CheckCircle2 /> },
     { key: "started", label: "Started", value: fmtInt(k.started), sub: "sessions that reached step 1", icon: <MousePointerClick /> },
-    { key: "rate", label: "Completion", value: fmtPct(k.completionRate, 1), sub: "completed ÷ started", icon: <Percent /> },
+    { key: "rate", label: "Completion", value: fmtPct(k.completionRate, 1), sub: "completed ÷ started", icon: <Percent />, rate: k.completionRate },
     { key: "median", label: "Median time", value: fmtDuration(k.medianDurationSec), sub: "to complete", icon: <Clock /> },
     {
       key: "owners",
       label: "Watch owners",
       value: fmtPct(k.ownersPct, 1),
+      rate: k.ownersPct,
       sub: (
         <>
           <span className="num">{fmtInt(k.owners)}</span> of <span className="num">{fmtInt(k.completed)}</span>
@@ -38,6 +42,7 @@ function tiles(k: Kpis): Tile[] {
       key: "sell",
       label: "Sell yes-rate",
       value: fmtPct(k.sellYesRate, 1),
+      rate: k.sellYesRate,
       sub: (
         <>
           <span className="num">{fmtInt(k.sellYes)}</span> of <span className="num">{fmtInt(k.sellOffered)}</span> offered
@@ -97,7 +102,10 @@ export function KpiTiles() {
               {t.icon}
             </span>
           </div>
-          <div className="num mt-2 text-2xl font-semibold leading-8 tracking-tight text-fg">{t.value}</div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <span className="num text-2xl font-semibold leading-8 tracking-tight text-fg">{t.value}</span>
+            {t.rate !== undefined && t.rate !== null ? <ShareDial value={t.rate} size={30} detailed={false} className="shrink-0" /> : null}
+          </div>
           <div className="mt-0.5 truncate text-[11px] text-muted">{t.sub}</div>
         </li>
       ))}

@@ -1,69 +1,66 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, ErrorBar, Tooltip, XAxis, YAxis, type TooltipContentProps } from "recharts";
+import type { CSSProperties } from "react";
 import { TriangleAlert } from "lucide-react";
 import type { SellArm } from "@/lib/analytics/types";
+import { arcPath, clamp01, polar } from "@/lib/dashboard/chart-geometry";
 import { fmtInt, fmtPct } from "@/lib/dashboard/format";
+import { cn } from "@/lib/utils";
 import { ChartCard } from "./ChartCard";
 import { TooltipBox } from "./TooltipBox";
-import { TICK_STYLE, VIZ } from "./chart-theme";
+import { MinuteTrack } from "./dial/Dial";
+import { VIZ } from "./chart-theme";
 import { useSummaryView } from "./use-summary-view";
 
-const HEIGHT = 260;
+/** Gauge runs 0% at 8 o'clock to 100% at 4 o'clock (240°), the same scale for every arm. */
+const START = -120;
+const SWEEP = 240;
+const CX = 60;
+const CY = 58;
+const ang = (v: number) => START + SWEEP * clamp01(v);
 
-interface ArmDatum extends SellArm {
-  name: string;
-  value: number;
-  err: [number, number];
-}
-
-function ArmTooltip({ active, payload }: TooltipContentProps) {
-  if (!active || !payload?.length) return null;
-  const a = payload[0]?.payload as ArmDatum | undefined;
-  if (!a) return null;
+function ArmGauge({ arm }: { arm: SellArm }) {
+  const hasRate = arm.rate !== null;
+  const hasCi = arm.ciLow !== null && arm.ciHigh !== null;
+  const needle = ang(arm.rate ?? 0);
+  const [x0, y0] = polar(CX, CY, 51, START);
+  const [x1, y1] = polar(CX, CY, 51, START + SWEEP);
   return (
-    <TooltipBox
-      title={`Offer at ${a.arm}% of price paid`}
-      rows={[
-        { key: "r", color: VIZ.s1, label: "said yes", value: fmtPct(a.rate, 1) },
-        { key: "ci", label: "95% interval", value: a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}` },
-        { key: "n", label: "answered", value: fmtInt(a.n) },
-      ]}
-      footer={`Yes ${a.yes} · Not at this price ${a.low} · Never ${a.never}`}
-    />
-  );
-}
-
-interface TickProps {
-  x?: number | string;
-  y?: number | string;
-  payload?: { value: string; index: number };
-  data: ArmDatum[];
-}
-
-function ArmTick({ x = 0, y = 0, payload, data }: TickProps) {
-  const d = payload ? data[payload.index] : undefined;
-  return (
-    <g transform={`translate(${x},${y})`}>
-      <text dy={12} textAnchor="middle" fill={VIZ.fg} fontSize={11}>
-        {payload?.value}
+    <svg viewBox="0 0 120 100" className="mx-auto block h-auto w-full max-w-[150px]" aria-hidden="true" focusable="false">
+      <MinuteTrack cx={CX} cy={CY} r={41} len={4} majorBoost={3} startDeg={START} sweepDeg={SWEEP} divisions={20} majorEvery={5} />
+      <text x={x0 - 1} y={y0 + 13} fontSize={10} fill={VIZ.tick} textAnchor="middle" className="num">
+        0
       </text>
-      <text dy={26} textAnchor="middle" fill={VIZ.tick} fontSize={10}>
-        n={d?.n ?? 0}
+      <text x={x1 + 1} y={y1 + 13} fontSize={10} fill={VIZ.tick} textAnchor="middle" className="num">
+        100
       </text>
-    </g>
+      <path d={arcPath(CX, CY, 34, START, START + SWEEP)} fill="none" stroke={VIZ.track} strokeWidth={7} />
+      {hasCi ? (
+        <path
+          d={arcPath(CX, CY, 34, ang(arm.ciLow ?? 0), ang(arm.ciHigh ?? 0))}
+          fill="none"
+          stroke={VIZ.s1}
+          strokeOpacity={0.45}
+          strokeWidth={7}
+          className="animate-dash-fade"
+        />
+      ) : null}
+      {hasRate ? (
+        <g
+          className="animate-dial-sweep"
+          style={{ transformOrigin: `${CX}px ${CY}px`, transform: `rotate(${needle}deg)`, "--dial-from": `${START}deg` } as CSSProperties}
+        >
+          <line x1={CX} y1={CY + 6} x2={CX} y2={CY - 37} stroke={VIZ.fg} strokeWidth={1.6} strokeLinecap="round" />
+        </g>
+      ) : null}
+      <circle cx={CX} cy={CY} r={3.4} fill={VIZ.s1} stroke={VIZ.surface} strokeWidth={1.5} />
+    </svg>
   );
 }
 
 export function SellArmsCard({ className }: { className?: string }) {
   const { s, stateFor, common } = useSummaryView();
   const arms = s?.sellArms ?? [];
-  const data: ArmDatum[] = arms.map((a) => ({
-    ...a,
-    name: `${a.arm}%`,
-    value: a.rate ?? 0,
-    err: a.rate !== null && a.ciLow !== null && a.ciHigh !== null ? [a.rate - a.ciLow, a.ciHigh - a.rate] : [0, 0],
-  }));
   const totalN = arms.reduce((t, a) => t + a.n, 0);
   const smallArms = arms.filter((a) => a.n < 30);
 
@@ -73,14 +70,14 @@ export function SellArmsCard({ className }: { className?: string }) {
       subtitle={
         s ? (
           <>
-            Offer as % of what they paid · bars = 95% Wilson interval · n = <span className="num">{fmtInt(totalN)}</span> owners
-            who answered
+            Offer as % of what they paid · needle = yes-rate · shaded arc = 95% Wilson interval · n ={" "}
+            <span className="num">{fmtInt(totalN)}</span> owners who answered
           </>
         ) : null
       }
       state={stateFor((d) => d.sellArms.every((a) => a.n === 0))}
       {...common}
-      height={HEIGHT}
+      height={220}
       className={className}
       placeholderNote
       notes={
@@ -94,7 +91,7 @@ export function SellArmsCard({ className }: { className?: string }) {
           </p>
         ) : null
       }
-      summary={`Column chart of the share of owners who would sell at each offer arm, with 95% intervals. ${arms
+      summary={`Gauges of the share of owners who would sell at each offer arm, with 95% intervals. ${arms
         .map((a) => `${a.arm}%: ${fmtPct(a.rate)} of ${a.n}`)
         .join("; ")}.`}
       table={{
@@ -102,36 +99,37 @@ export function SellArmsCard({ className }: { className?: string }) {
         rows: arms.map((a) => [`${a.arm}%`, fmtInt(a.n), fmtInt(a.yes), fmtPct(a.rate, 1), fmtPct(a.ciLow, 1), fmtPct(a.ciHigh, 1)]),
       }}
     >
-      <BarChart
-        responsive
-        accessibilityLayer={false}
-        style={{ width: "100%", height: HEIGHT }}
-        data={data}
-        margin={{ top: 12, right: 8, bottom: 8, left: -8 }}
+      <ul
+        className={cn(
+          "grid gap-x-2 gap-y-5 pt-1",
+          arms.length <= 3 ? "grid-cols-3" : "grid-cols-[repeat(auto-fit,minmax(96px,1fr))]",
+        )}
       >
-        <CartesianGrid vertical={false} stroke={VIZ.grid} />
-        <XAxis
-          dataKey="name"
-          tick={(p: Omit<TickProps, "data">) => <ArmTick {...p} data={data} />}
-          tickLine={false}
-          axisLine={{ stroke: VIZ.axis }}
-          height={36}
-          interval={0}
-        />
-        <YAxis
-          domain={[0, 1]}
-          ticks={[0, 0.25, 0.5, 0.75, 1]}
-          tickFormatter={(v: number) => fmtPct(v)}
-          tick={TICK_STYLE}
-          tickLine={false}
-          axisLine={false}
-          width={48}
-        />
-        <Tooltip content={ArmTooltip} cursor={{ fill: "rgba(255,255,255,0.04)" }} isAnimationActive={false} />
-        <Bar dataKey="value" fill={VIZ.s1} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-          <ErrorBar dataKey="err" width={10} stroke={VIZ.fg} strokeWidth={1.5} isAnimationActive={false} />
-        </Bar>
-      </BarChart>
+        {arms.map((a) => (
+          <li key={a.arm} className="group relative min-w-0 text-center">
+            <ArmGauge arm={a} />
+            <div className="num -mt-3 text-lg font-semibold leading-6 text-fg">{fmtPct(a.rate, 1)}</div>
+            <div className="mt-1 text-xs text-fg">Offer at {a.arm}%</div>
+            <div className="num text-[11px] leading-4 text-muted">
+              n = {fmtInt(a.n)} · {fmtInt(a.yes)} yes
+            </div>
+            <div className="num text-[11px] leading-4 text-muted">
+              95%: {a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}`}
+            </div>
+            <div className="absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 group-hover:block">
+              <TooltipBox
+                title={`Offer at ${a.arm}% of price paid`}
+                rows={[
+                  { key: "r", color: VIZ.s1, label: "said yes", value: fmtPct(a.rate, 1) },
+                  { key: "ci", label: "95% interval", value: a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}` },
+                  { key: "n", label: "answered", value: fmtInt(a.n) },
+                ]}
+                footer={`Yes ${a.yes} · Not at this price ${a.low} · Never ${a.never}`}
+              />
+            </div>
+          </li>
+        ))}
+      </ul>
     </ChartCard>
   );
 }

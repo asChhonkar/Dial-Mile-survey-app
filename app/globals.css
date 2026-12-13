@@ -31,10 +31,12 @@
    * Validated with the dataviz validator against the card surface #111217:
    *   categorical viz-1..3 (--pairs all): ALL PASS, worst CVD ΔE 10.9, normal ΔE 18.3
    *   outcome yes/maybe/no (adjacent):     ALL PASS, worst CVD ΔE 8.4,  normal ΔE 17.9
+   * Chronograph redesign (13 Dec 2026): gold is now the primary series and cyan the
+   * second (same three hexes, new order; re-validated --pairs all: ALL PASS).
    * Mirrored in components/dashboard/charts/chart-theme.ts (Recharts needs hex).
    */
-  --color-viz-1: #14b0cc; /* cyan: primary series */
-  --color-viz-2: #b8962e; /* gold: second series */
+  --color-viz-1: #b8962e; /* gold: primary series (dial hands, arcs, tracks) */
+  --color-viz-2: #14b0cc; /* cyan: second series, owners-only / pace markers */
   --color-viz-3: #8b7cf6; /* violet: third series */
   --color-viz-yes: #10b981;
   --color-viz-maybe: #c4960b;
@@ -46,6 +48,14 @@
   --animate-dash-rise: dash-rise 260ms ease-out both;
   --animate-sheet-in: sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-dash-spin: dash-spin 0.9s linear infinite;
+  /* Gauge needle sweeps in from the zero mark (transform only; the reduced-motion rule below makes it instant). */
+  --animate-dial-sweep: dial-sweep 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes dial-sweep {
+    from {
+      transform: rotate(var(--dial-from, -120deg));
+    }
+  }
 
   @keyframes dash-pulse {
     0%,

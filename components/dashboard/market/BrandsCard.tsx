@@ -2,7 +2,8 @@
 
 import { fmtInt, fmtPct } from "@/lib/dashboard/format";
 import { ChartCard } from "../charts/ChartCard";
-import { BarList } from "../charts/BarList";
+import { niceScale } from "@/lib/dashboard/chart-geometry";
+import { TrackList } from "../charts/dial/TrackList";
 import { Legend } from "../charts/TooltipBox";
 import { VIZ } from "../charts/chart-theme";
 import { useSummaryView } from "../charts/use-summary-view";
@@ -48,7 +49,7 @@ export function BrandsCard({ className }: { className?: string }) {
       {...common}
       height={260}
       className={className}
-      summary={`Paired bars per brand. ${rows
+      summary={`Paired minute-track bars per brand. ${rows
         .slice(0, 5)
         .map((r) => `${r.label}: owned ${fmtPct(r.owned.pct)}, wanted ${fmtPct(r.wanted.pct)}`)
         .join("; ")}.`}
@@ -63,12 +64,14 @@ export function BrandsCard({ className }: { className?: string }) {
           { label: "Wanted", color: VIZ.s2 },
         ]}
       />
-      <BarList
+      <TrackList
         twoColumns
+        scale={niceScale(Math.max(0, ...rows.flatMap((r) => [r.owned.pct ?? 0, r.wanted.pct ?? 0])), { fraction: true })}
+        format={(v) => fmtPct(v)}
         items={rows.map((r) => ({
           key: r.key,
           label: r.label,
-          bars: [
+          tracks: [
             { value: r.owned.pct ?? 0, display: fmtPct(r.owned.pct), color: VIZ.s1, series: "Owned" },
             { value: r.wanted.pct ?? 0, display: fmtPct(r.wanted.pct), color: VIZ.s2, series: "Wanted" },
           ],

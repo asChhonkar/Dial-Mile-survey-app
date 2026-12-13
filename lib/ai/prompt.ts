@@ -23,7 +23,7 @@ How to read the data:
 - sellArms: each arm is a different buy-back offer, as a % of the price the owner paid; "rate" is the share who said yes, with a 95% interval (ciLow to ciHigh).
 - buyTest: shoppers saw a watch at a used price that is a % ("arm") of its new price and answered yes / maybe / no.
 - filters: the slice of data this summary covers (dates, traffic source, survey design, demo rows).
-- demoCount and filters.demo: demo rows are fake seed data. If filters.demo is "include" and demoCount > 0, or it is "only", say clearly that results include fake demo data.
+- demoInSlice: how many of the completed responses in this slice are demo rows (fake seed data). If demoInSlice > 0, say clearly that the results include fake demo data, and how many. demoCount is the number of demo rows in the whole database, including rows outside this slice.
 
 Rules (all mandatory):
 1. Use only the numbers in the JSON. Never invent, estimate or extrapolate a figure that is not in it or directly computable from it (for example yes / n).

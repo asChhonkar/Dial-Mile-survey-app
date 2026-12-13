@@ -17,27 +17,33 @@ interface ReadableParams {
   get(name: string): string | null;
 }
 
+// Same rules as the API (lib/analytics/filters.ts), so the filter bar never
+// shows a filter as active that the server ignores.
+const SRC_RE = /^[\w-]{1,40}$/;
+const DESIGN_RE = /^[A-E]$/;
+
 function cleanDate(v: string | null): string | undefined {
-  if (!v || !DATE_RE.test(v)) return undefined;
-  const d = new Date(`${v}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? undefined : v;
+  const t = v?.trim();
+  if (!t || !DATE_RE.test(t)) return undefined;
+  const d = new Date(`${t}T00:00:00Z`);
+  // Rejects impossible dates such as 2026-02-30 (JS would roll them to March).
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t ? t : undefined;
 }
 
-function cleanText(v: string | null, max = 64): string | undefined {
-  if (!v) return undefined;
-  const t = v.trim();
-  return t && t.length <= max ? t : undefined;
+function cleanMatch(v: string | null, re: RegExp): string | undefined {
+  const t = v?.trim();
+  return t && re.test(t) ? t : undefined;
 }
 
 /** Read filters from URL search params, ignoring bad values (the API does the same). */
 export function parseFilters(params: ReadableParams): DashboardFilters {
-  const demoRaw = params.get("demo");
+  const demoRaw = params.get("demo")?.trim() ?? null;
   const demo = DEMO_MODES.includes(demoRaw as DemoMode) ? (demoRaw as DemoMode) : "include";
   const out: DashboardFilters = { demo };
   const from = cleanDate(params.get("from"));
   const to = cleanDate(params.get("to"));
-  const src = cleanText(params.get("src"));
-  const design = cleanText(params.get("design"), 8);
+  const src = cleanMatch(params.get("src"), SRC_RE);
+  const design = cleanMatch(params.get("design"), DESIGN_RE);
   if (from) out.from = from;
   if (to) out.to = to;
   if (src) out.src = src;

@@ -148,8 +148,10 @@ export function describeError(e: unknown): string {
     return `Claude API error${e.status ? ` ${e.status}` : ""}: ${e.apiMessage ?? e.message}`;
   }
   if (e instanceof ZodError) return "The summary data had an unexpected shape.";
-  if (e instanceof Error) return e.message;
-  return "Unknown error while generating the summary.";
+  // Anything else (e.g. a database error) may carry internal details: log it
+  // on the server and give the browser and ai_summaries a generic message.
+  console.error("ai-summary: unexpected error:", e instanceof Error ? e.message : e);
+  return "Could not load the survey data for the summary. Check that the local database is running (npm run db:start), then try again.";
 }
 
 /** One live call. Throws on any failure (typed SDK error or AiOutputError). */

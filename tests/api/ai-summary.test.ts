@@ -64,7 +64,7 @@ describe("not configured (no key, no CLI login, no mock)", () => {
 
   it("GET reports enabled:false, mode:off", async () => {
     setEnv({ AI_SUMMARY_MOCK: "0" });
-    const res = await GET();
+    const res = await GET(new Request(BASE));
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
     const body = await json<AiSummaryListResponse>(res);
@@ -98,7 +98,7 @@ describe("mock mode (AI_SUMMARY_MOCK=1)", () => {
     expect(input).not.toContain('"options"');
     for (const banned of ["whatsapp", "ip_hash", "user_agent"]) expect(input).not.toContain(banned);
 
-    const list = await json<AiSummaryListResponse>(await GET());
+    const list = await json<AiSummaryListResponse>(await GET(new Request(BASE)));
     expect(list.enabled).toBe(true);
     expect(list.mode).toBe("mock");
     expect(list.summaries[0].id).toBe(summary.id);

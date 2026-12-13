@@ -11,8 +11,8 @@ import type { AiSummaryListResponse, AiSummaryPostResponse } from "@/lib/analyti
 
 const NO_STORE = { "Cache-Control": "no-store" };
 
-export async function GET() {
-  const blocked = localOnlyResponse();
+export async function GET(request: Request) {
+  const blocked = localOnlyResponse(request);
   if (blocked) return blocked;
   await connection(); // always run per request (Cache Components would otherwise prerender)
   try {
@@ -31,7 +31,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const blocked = localOnlyResponse();
+  const blocked = localOnlyResponse(request);
   if (blocked) return blocked;
   try {
     const filters = parseFilters(new URL(request.url).searchParams);

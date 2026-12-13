@@ -45,12 +45,13 @@ function Freshness() {
 function DemoBanner() {
   const { summary } = useDashboard();
   const n = summary.data?.demoCount ?? 0;
+  const hidden = summary.data?.filters.demo === "exclude";
   if (n <= 0) return null;
   return (
     <div role="status" className="flex items-start gap-2 rounded-lg border border-maybe/30 bg-maybe/10 px-3 py-2 text-xs text-maybe sm:items-center">
       <TriangleAlert className="mt-px size-4 shrink-0 sm:mt-0" aria-hidden="true" />
       <span>
-        Includes <span className="num font-semibold">{fmtInt(n)}</span> demo responses ·{" "}
+        Includes <span className="num font-semibold">{fmtInt(n)}</span> demo responses{hidden ? " (hidden by the Demo filter)" : ""} ·{" "}
         <code className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-fg">npm run unseed</code> to remove
       </span>
     </div>

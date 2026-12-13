@@ -51,6 +51,7 @@ function fixture(): DashboardSummary {
     generatedAt: "2026-12-13T10:00:00.000Z",
     filters: { demo: "include" },
     demoCount: 0,
+    demoInSlice: 0,
     lastResponseAt: "2026-12-13T09:55:00.000Z",
     kpis: {
       completed: 120,
@@ -228,11 +229,20 @@ describe("mock summary is built from the real numbers", () => {
     expect(out.caveats).toContain(PLACEHOLDER_CAVEAT);
   });
 
-  it("warns about demo data when it is included", () => {
+  it("warns about demo data when the slice contains demo rows", () => {
     const s = fixture();
     s.demoCount = 400;
+    s.demoInSlice = 40;
     const out = buildMockSummary(buildSnapshot(s));
-    expect(out.caveats.some((c) => c.includes("demo"))).toBe(true);
+    expect(out.caveats.some((c) => c.includes("demo") && c.includes("40 of"))).toBe(true);
+  });
+
+  it("does not warn about demo data when the slice has none, even if the database does", () => {
+    const s = fixture();
+    s.demoCount = 400;
+    s.demoInSlice = 0;
+    const out = buildMockSummary(buildSnapshot(s));
+    expect(out.caveats.some((c) => c.includes("demo"))).toBe(false);
   });
 });
 

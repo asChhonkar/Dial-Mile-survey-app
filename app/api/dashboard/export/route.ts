@@ -9,7 +9,7 @@ import { loadExportRows, todayIst } from "@/lib/analytics/server";
 // Default file: NO whatsapp column (and never ip_hash / user_agent).
 // pii=1: leads file, opted-in people only, with whatsapp + consent_at.
 export async function GET(request: Request) {
-  const blocked = localOnlyResponse();
+  const blocked = localOnlyResponse(request);
   if (blocked) return blocked;
   await connection();
   const params = new URL(request.url).searchParams;

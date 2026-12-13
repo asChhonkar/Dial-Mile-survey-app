@@ -44,7 +44,7 @@ const PROGRESS_COLUMNS = "response_id,step,src,design,received_at,is_demo";
 
 // supabase-js builder generics get "excessively deep" with dynamic column
 // lists; this minimal structural type (one cast in `query`) keeps tsc happy.
-type DbResult = { data: unknown; error: { message: string } | null };
+export type DbResult = { data: unknown; error: { message: string } | null };
 interface Query extends PromiseLike<DbResult> {
   eq(column: string, value: unknown): Query;
   gte(column: string, value: unknown): Query;
@@ -85,15 +85,20 @@ function applyProgressFilters(q: Query, f: DashboardFilters): Query {
   return q;
 }
 
-/** Pages through a query until a short page comes back. */
-async function fetchAll<T>(label: string, build: (from: number, to: number) => PromiseLike<DbResult>): Promise<T[]> {
+/**
+ * Pages through a query until an empty page comes back. Each page starts where
+ * the last one ended, so this stays correct even if the API's row cap
+ * (PostgREST max_rows) is ever set below PAGE.
+ */
+export async function fetchAll<T>(label: string, build: (from: number, to: number) => PromiseLike<DbResult>): Promise<T[]> {
   const out: T[] = [];
-  for (let start = 0; ; start += PAGE) {
+  for (let start = 0; ; ) {
     const { data, error } = await build(start, start + PAGE - 1);
     if (error) throw new Error(`${label}: ${error.message}`);
     const rows = (data ?? []) as T[];
+    if (rows.length === 0) break;
     out.push(...rows);
-    if (rows.length < PAGE) break;
+    start += rows.length;
   }
   return out;
 }

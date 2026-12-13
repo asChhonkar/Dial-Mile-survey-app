@@ -1,4 +1,4 @@
-import type { DashboardSummary } from "@/lib/analytics/types";
+import type { CountRow, DashboardSummary, Distribution } from "@/lib/analytics/types";
 
 /**
  * The aggregate snapshot sent to Claude (LOCAL-BUILD-PLAN.md §9).
@@ -10,7 +10,10 @@ import type { DashboardSummary } from "@/lib/analytics/types";
  *     (whatsapp, phone, ip / ip_hash, user agent, response ids, free text, consent times);
  *   - personal-looking STRING VALUES are redacted (Indian mobile numbers, UUIDs,
  *     e-mail addresses, IPv4 addresses);
- *   - very long strings (possible free text) are cut to MAX_STRING characters.
+ *   - very long strings (possible free text) are cut to MAX_STRING characters;
+ *   - answers that are not survey options (anyone can POST any text to the
+ *     public API) are folded into one UNLISTED row, and buy-test cells for
+ *     unknown watches are dropped, so their text never reaches Claude.
  */
 export type AiSnapshot = Omit<DashboardSummary, "options">;
 
@@ -39,7 +42,9 @@ const BLOCKED_KEY_PATTERNS: RegExp[] = [
   /^rows_?raw$/i,
 ];
 
-const PHONE_RE = /(?:\+?91[\s-]?)?\b[6-9]\d{9}\b/g;
+// 10-digit Indian mobile, also with spaces/dashes inside and glued to letters
+// ("ph9876543210", "98765 43210", "+91-98765-43210"); not part of a longer number.
+const PHONE_RE = /(?<!\d)(?:\+?91[\s-]*)?[6-9](?:[\s-]*\d){9}(?!\d)/g;
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const EMAIL_RE = /\b[^\s@]+@[^\s@]+\.[a-z]{2,}\b/gi;
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
@@ -72,9 +77,34 @@ export function deepScrub(value: unknown): unknown {
   return out;
 }
 
+export const UNLISTED_KEY = "unlisted";
+export const UNLISTED_LABEL = "Answers that are not survey options";
+
+function isDistribution(v: unknown): v is Distribution {
+  return (
+    typeof v === "object" && v !== null && !Array.isArray(v) &&
+    typeof (v as Distribution).base === "number" && Array.isArray((v as Distribution).rows)
+  );
+}
+
+/** Keeps the survey-option rows; folds every unlisted row into one count. */
+export function foldUnlisted(d: Distribution): Distribution {
+  const listed: CountRow[] = [];
+  let n = 0;
+  for (const r of d.rows) {
+    if (r.unlisted) n += r.n;
+    else listed.push({ key: r.key, label: r.label, n: r.n, pct: r.pct });
+  }
+  if (n > 0) listed.push({ key: UNLISTED_KEY, label: UNLISTED_LABEL, n, pct: d.base > 0 ? n / d.base : null });
+  return { base: d.base, rows: listed };
+}
+
 export function buildSnapshot(summary: DashboardSummary): AiSnapshot {
-  // Drop `options` (filter dropdown values) explicitly, then scrub the rest.
-  const rest: Partial<DashboardSummary> = { ...summary };
+  // Drop `options` (filter dropdown values) explicitly, fold non-option
+  // answers, drop unknown watches, then scrub the rest.
+  const rest: Record<string, unknown> = { ...summary };
   delete rest.options;
+  for (const [k, v] of Object.entries(rest)) if (isDistribution(v)) rest[k] = foldUnlisted(v);
+  rest.buyTest = summary.buyTest.filter((c) => !c.unlisted);
   return deepScrub(rest) as AiSnapshot;
 }

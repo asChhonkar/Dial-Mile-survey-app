@@ -141,7 +141,7 @@ function toDistribution(
     const known = new Set(order);
     for (const k of order) rows.push(row(k, counts.get(k) ?? 0));
     const extra = [...counts.entries()].filter(([k]) => !known.has(k)).sort(byNDesc);
-    for (const [k, n] of extra) rows.push(row(k, n));
+    for (const [k, n] of extra) rows.push({ ...row(k, n), unlisted: true });
   } else {
     for (const [k, n] of [...counts.entries()].sort(byNDesc)) rows.push(row(k, n));
   }
@@ -190,6 +190,7 @@ export function buyTest(rows: readonly ResponseRow[], meta: SurveyMeta): BuyCell
       const w = watches.get(watchId);
       const np = w?.newPrice ?? newPrice ?? 0;
       c = { watchId, watchName: w?.name ?? watchId, newPrice: np, arm, usedPrice: usedPriceFor(np, arm), n: 0, yes: 0, maybe: 0, no: 0 };
+      if (!w) c.unlisted = true;
       cells.set(k, c);
     }
     return c;
@@ -285,11 +286,16 @@ export function perDay(
   return out;
 }
 
-export function goalTracker(rows: readonly ResponseRow[], today: string): GoalTracker {
+/**
+ * Pace toward the goal. The window ends today, or at the `to` filter when that
+ * is earlier, so a past date range shows the pace it actually had.
+ */
+export function goalTracker(rows: readonly ResponseRow[], today: string, to?: string): GoalTracker {
   const completed = rows.length;
   let firstDay: string | null = null;
   for (const r of rows) if (firstDay === null || r.day < firstDay) firstDay = r.day;
-  const daysElapsed = firstDay ? Math.max(1, daysBetween(firstDay, today) + 1) : 0;
+  const end = to && to < today ? to : today;
+  const daysElapsed = firstDay ? Math.max(1, daysBetween(firstDay, end) + 1) : 0;
   const within = Math.min(daysElapsed, GOAL.windowDays);
   return {
     target: GOAL.target,
@@ -378,6 +384,7 @@ export function buildSummary(
     generatedAt: now.toISOString(),
     filters: opts.filters,
     demoCount: opts.demoCount,
+    demoInSlice: rows.filter((r) => r.is_demo).length,
     lastResponseAt,
     kpis: {
       completed,
@@ -391,7 +398,7 @@ export function buildSummary(
       sellYesRate: ratio(sellYes, offered.length),
       optins: rows.filter((r) => r.consent).length,
     },
-    goal: goalTracker(rows, today),
+    goal: goalTracker(rows, today, opts.filters.to),
     perDay: perDay(rows, started, opts.filters, today),
     funnel: funnel(progress, completed, meta),
     sellArms: arms,

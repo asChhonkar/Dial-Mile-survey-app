@@ -35,9 +35,9 @@ export function buildMockSummary(s: AiSnapshot): AiSummaryOutput {
   ];
   const findings: AiFinding[] = [];
 
-  if (s.filters.demo === "only" || (s.filters.demo === "include" && s.demoCount > 0)) {
+  if (s.demoInSlice > 0) {
     caveats.push(
-      `These results may include fake demo data (${s.demoCount} demo responses in the database). Remove them with \`npm run unseed\` before drawing conclusions.`
+      `These results include fake demo data (${s.demoInSlice} of ${k.completed} completed responses are demo rows). Remove them with \`npm run unseed\` before drawing conclusions.`
     );
   }
 

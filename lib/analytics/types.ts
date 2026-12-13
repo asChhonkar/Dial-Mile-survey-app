@@ -99,6 +99,10 @@ export interface CountRow {
   label: string; // display label
   n: number;
   pct: number | null; // n / base
+  // True when the stored value is not one of the survey's options (only set when
+  // the distribution has a known option order). The AI snapshot folds these rows
+  // so free text sent to the public API never reaches Claude.
+  unlisted?: true;
 }
 
 export interface Distribution {
@@ -126,7 +130,7 @@ export interface GoalTracker {
   windowDays: number; // 30
   completed: number;
   firstDay: string | null; // first IST day with a completed response (in filter)
-  daysElapsed: number; // inclusive, from firstDay to today IST (>= 1 when firstDay set)
+  daysElapsed: number; // inclusive, from firstDay to today IST, or to the `to` filter if earlier (>= 1 when firstDay set)
   /** expected cumulative completes by today to be on pace for paceLow / paceHigh */
   expectedByTodayLow: number;
   expectedByTodayHigh: number;
@@ -169,6 +173,7 @@ export interface BuyCell {
   yes: number;
   maybe: number;
   no: number;
+  unlisted?: true; // watch_id is not one of the survey's watches (see CountRow.unlisted)
 }
 
 export interface QualityFlags {
@@ -181,6 +186,7 @@ export interface DashboardSummary {
   generatedAt: string;
   filters: DashboardFilters;
   demoCount: number; // completed demo responses in the whole DB (drives the banner)
+  demoInSlice: number; // completed demo responses among the rows matching the filters
   lastResponseAt: string | null; // latest received_at among responses matching filters
   kpis: Kpis;
   goal: GoalTracker;

@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // 400 for a non-uuid id, 404 when not found. WhatsApp masked unless reveal=1.
 // The shared filters are not applied: an id is an exact lookup.
 export async function GET(request: Request, ctx: { params: Promise<{ id: string }> }) {
-  const blocked = localOnlyResponse();
+  const blocked = localOnlyResponse(request);
   if (blocked) return blocked;
   await connection();
   const { id } = await ctx.params;

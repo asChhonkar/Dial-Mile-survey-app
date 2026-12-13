@@ -12,7 +12,6 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ENDPOINT_RE = /endpoint:\s*null\b/;
 const PROGRESS_RE = /progressEndpoint:\s*null\b/;
 
 /**

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated copies of the survey master (scripts/sync-survey.mjs); not our source.
+    "public/shared/**",
+    "public/survey.html",
   ]),
 ]);
 

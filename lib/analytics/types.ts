@@ -143,6 +143,18 @@ export interface DayPoint {
   started: number;
 }
 
+/**
+ * How many completed responses arrived with no progress event at all.
+ * Progress beacons can be lost (ad blockers, tab closed early). A completed
+ * response still counts as started, but an abandoned session whose beacons were
+ * all lost is invisible, so a high share here means "started" is undercounted.
+ */
+export interface SignalCheck {
+  completed: number; // completed responses in the slice
+  withoutProgress: number; // of those, with no progress event in the slice
+  share: number | null; // withoutProgress / completed
+}
+
 export interface FunnelStep {
   step: string; // step id, or "submitted"
   label: string;
@@ -184,6 +196,7 @@ export interface QualityFlags {
 
 export interface DashboardSummary {
   generatedAt: string;
+  today: string; // IST day at generation: the last per-day point is a partial day when it equals this
   filters: DashboardFilters;
   demoCount: number; // completed demo responses in the whole DB (drives the banner)
   demoInSlice: number; // completed demo responses among the rows matching the filters
@@ -191,6 +204,7 @@ export interface DashboardSummary {
   kpis: Kpis;
   goal: GoalTracker;
   perDay: DayPoint[]; // continuous days (zeros filled)
+  signalCheck: SignalCheck;
   funnel: FunnelStep[];
   sellArms: SellArm[];
   sellArmsTooFew: boolean; // any arm n < 30

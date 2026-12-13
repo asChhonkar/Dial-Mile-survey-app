@@ -267,6 +267,9 @@ describe("buildSummary on the fixture", () => {
     expect(s.demoCount).toBe(7);
     expect(s.lastResponseAt).toBe("2026-12-12T06:00:00.000Z");
     expect(s.generatedAt).toBe(NOW.toISOString());
+    expect(s.today).toBe("2026-12-13");
+    expect(s.signalCheck.completed).toBe(6);
+    expect(s.signalCheck.share).toBe(s.signalCheck.withoutProgress / 6);
   });
   it("quality flags (dup_ip computed over rows when no dupIds given)", () => {
     expect(s.quality).toEqual({ speeders: 1, dupIp: 4, flagged: 4 });

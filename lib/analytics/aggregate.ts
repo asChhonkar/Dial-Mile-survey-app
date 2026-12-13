@@ -11,6 +11,7 @@ import type {
   DashboardFilters,
   DashboardSummary,
   DayPoint,
+  SignalCheck,
   Distribution,
   FunnelStep,
   GoalTracker,
@@ -259,6 +260,15 @@ export function startedSessions(rows: readonly ResponseRow[], progress: readonly
   return out;
 }
 
+/** Completed responses that sent no progress event (see SignalCheck). */
+export function signalCheck(rows: readonly Pick<ResponseRow, "id">[], progress: readonly Pick<ProgressRow, "response_id">[]): SignalCheck {
+  const seen = new Set<string>();
+  for (const p of progress) seen.add(p.response_id);
+  let without = 0;
+  for (const r of rows) if (!seen.has(r.id)) without += 1;
+  return { completed: rows.length, withoutProgress: without, share: ratio(without, rows.length) };
+}
+
 /** Continuous IST days (zeros filled). Capped at 366 days, keeping the latest. */
 export function perDay(
   rows: readonly ResponseRow[],
@@ -382,6 +392,7 @@ export function buildSummary(
 
   return {
     generatedAt: now.toISOString(),
+    today,
     filters: opts.filters,
     demoCount: opts.demoCount,
     demoInSlice: rows.filter((r) => r.is_demo).length,
@@ -400,6 +411,7 @@ export function buildSummary(
     },
     goal: goalTracker(rows, today, opts.filters.to),
     perDay: perDay(rows, started, opts.filters, today),
+    signalCheck: signalCheck(rows, progress),
     funnel: funnel(progress, completed, meta),
     sellArms: arms,
     sellArmsTooFew: arms.some((a) => a.n < TOO_FEW_N),

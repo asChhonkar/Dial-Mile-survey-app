@@ -49,6 +49,7 @@ const empty: Distribution = { base: 0, rows: [] };
 function fixture(): DashboardSummary {
   return {
     generatedAt: "2026-12-13T10:00:00.000Z",
+    today: "2026-12-13",
     filters: { demo: "include" },
     demoCount: 0,
     demoInSlice: 0,
@@ -78,6 +79,7 @@ function fixture(): DashboardSummary {
       projectedAt30: (120 / 7) * 30,
     },
     perDay: [{ day: "2026-12-13", completed: 20, started: 30 }],
+    signalCheck: { completed: 120, withoutProgress: 6, share: 0.05 },
     funnel: [{ step: "intro", label: "Intro", order: 1, sessions: 200, ownersOnly: false, pctOfStart: 1 }],
     sellArms: [
       { arm: 50, n: 22, yes: 5, low: 12, never: 5, rate: 5 / 22, ciLow: 0.1, ciHigh: 0.43 },

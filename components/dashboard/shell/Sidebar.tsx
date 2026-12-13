@@ -55,7 +55,7 @@ function NavLinks({ onNavigate, compact }: { onNavigate?: () => void; compact?: 
 }
 
 /** Desktop sidebar (> 768 px). */
-export function Sidebar() {
+export function Sidebar({ preview = false }: { preview?: boolean }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-ink-950/60 px-3 py-5 backdrop-blur min-[769px]:flex">
       <div className="px-2">
@@ -64,7 +64,11 @@ export function Sidebar() {
       <nav aria-label="Dashboard" className="mt-8" onKeyDown={onNavKeyDown}>
         <NavLinks />
       </nav>
-      <p className="mt-auto px-2 text-[11px] leading-4 text-muted">Local only · no login. Never deploy this dashboard as is.</p>
+      <p className="mt-auto px-2 text-[11px] leading-4 text-muted">
+        {preview
+          ? "Partner preview · no login. Demo data only. Add a login before real users."
+          : "Local only · no login. Never deploy this dashboard as is."}
+      </p>
     </aside>
   );
 }

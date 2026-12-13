@@ -8,8 +8,13 @@
  *   endpoint: null          → endpoint: '/api/response'
  *   progressEndpoint: null  → progressEndpoint: '/api/progress'
  * Fails loudly (exit 1) if either pattern is missing. Never edits the masters.
+ *
+ * The three outputs are committed (DEPLOY-PLAN.md §4.1), because ../survey-designs
+ * sits outside the Git repository. Where that folder does not exist (a fresh
+ * clone, Vercel), the script keeps the committed copies and exits normally.
+ * After editing a master, run `npm run sync:survey` and commit the result.
  */
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,10 +39,44 @@ export function wireEndpoints(source) {
   return out;
 }
 
-function main() {
+/**
+ * Checks the committed copies in <app>/public. Returns the number of brand
+ * images; throws with the list of what is missing.
+ */
+export function checkCommittedCopies(app) {
+  const missing = [];
+  for (const rel of ["public/survey.html", "public/shared/survey-data.js"]) {
+    if (!existsSync(resolve(app, rel))) missing.push(rel);
+  }
+  const brandDir = resolve(app, "public", "brand");
+  const logos = existsSync(brandDir) ? readdirSync(brandDir).filter((f) => f.endsWith(".png")) : [];
+  if (logos.length === 0) missing.push("public/brand/*.png");
+  if (missing.length > 0) {
+    throw new Error(
+      `sync-survey: ../survey-designs was not found and the committed copies are missing: ${missing.join(", ")}. ` +
+        "Run `npm run sync:survey` on a computer that has ../survey-designs, then commit public/.",
+    );
+  }
+  return logos.length;
+}
+
+/**
+ * @param {{ app?: string, masters?: string }} [paths] defaults: this app and ../survey-designs
+ * @returns {"synced" | "committed"} which source the build will use
+ */
+export function syncSurvey(paths = {}) {
   const here = dirname(fileURLToPath(import.meta.url));
-  const app = resolve(here, "..");
-  const masters = resolve(app, "..", "survey-designs");
+  const app = paths.app ?? resolve(here, "..");
+  const masters = paths.masters ?? resolve(app, "..", "survey-designs");
+
+  if (!existsSync(masters)) {
+    const n = checkCommittedCopies(app);
+    console.log(
+      `sync-survey: ../survey-designs not found, using the committed copies (public/survey.html, public/shared/survey-data.js, ${n} brand images)`,
+    );
+    return "committed";
+  }
+
   const html = readFileSync(resolve(masters, "design-c-editorial-signal.html"), "utf8");
   const data = readFileSync(resolve(masters, "shared", "survey-data.js"), "utf8");
 
@@ -56,12 +95,13 @@ function main() {
   for (const f of logos) copyFileSync(resolve(masters, "brand", f), resolve(app, "public", "brand", f));
 
   console.log(`sync-survey: public/survey.html + public/shared/survey-data.js written (endpoints wired), ${logos.length} brand images copied`);
+  return "synced";
 }
 
 // Run only when executed directly (not when imported by tests).
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    main();
+    syncSurvey();
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
     process.exit(1);

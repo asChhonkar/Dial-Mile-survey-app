@@ -51,7 +51,9 @@ switch to the `ant auth login` sign-in, which bills that Console organisation.
 
 ## Where things live
 
-- `public/survey.html`, `public/shared/survey-data.js`: **generated** by `npm run sync:survey`. Edit the masters in `../survey-designs/` instead.
-- `public/brand/`: **generated** copies of the Mile & Dial and VyaptIX logos. The originals are in `../survey-designs/brand/source/`. The dashboard's name, tagline and footer credit are in `components/dashboard/shell/Brand.tsx`.
-- `supabase/migrations/`: the schema. The same files can be pushed to a cloud Supabase project later (`supabase link` + `supabase db push`).
-- `proxy.ts` + `lib/local-only.ts` + `lib/loopback.ts`: the dashboard guard (404 in production; localhost-only and no cross-site writes in dev). **Replace with real auth before any deployment.**
+- `public/survey.html`, `public/shared/survey-data.js`: **generated** by `npm run sync:survey`, and **committed**. Edit the masters in `../survey-designs/` instead, then run `npm run sync:survey` and commit the result. The masters sit outside this repository, so a fresh clone or Vercel builds from the committed copies.
+- `public/brand/`: **generated and committed** copies of the Mile & Dial and VyaptIX logos. The originals are in `../survey-designs/brand/source/`. The dashboard's name, tagline and footer credit are in `components/dashboard/shell/Brand.tsx`.
+- `supabase/migrations/`: the schema. The same files can be pushed to a cloud Supabase project later (`supabase link` + `supabase db push --remote`; without `--remote` this CLI version pushes to the local database).
+- `proxy.ts` + `lib/local-only.ts` + `lib/loopback.ts`: the dashboard guard (404 in production; localhost-only and no cross-site writes in dev). **Replace with real auth before real users see the form.**
+- `DASHBOARD_PREVIEW_OPEN=1`: the partner-preview switch. Only the exact value `1` turns it on. While it is on, the dashboard is open, with no login, to anyone who has the address, and every page shows a "Preview mode" banner. Use it only while the database holds demo and test data. Off or missing means the 404 behaviour above.
+- `vercel.json`: runs the server functions in Mumbai (`bom1`).

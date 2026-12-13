@@ -59,7 +59,7 @@ export function Sidebar({ preview = false }: { preview?: boolean }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-ink-950/60 px-3 py-5 backdrop-blur min-[769px]:flex">
       <div className="px-2">
-        <BrandLogo />
+        <BrandLogo preview={preview} />
       </div>
       <nav aria-label="Dashboard" className="mt-8" onKeyDown={onNavKeyDown}>
         <NavLinks />
@@ -74,7 +74,7 @@ export function Sidebar({ preview = false }: { preview?: boolean }) {
 }
 
 /** Top menu (≤ 768 px). */
-export function MobileNav() {
+export function MobileNav({ preview = false }: { preview?: boolean }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -84,7 +84,7 @@ export function MobileNav() {
   return (
     <div className="sticky top-0 z-40 border-b border-line bg-ink-950/85 backdrop-blur min-[769px]:hidden">
       <div className="flex h-14 items-center justify-between px-4">
-        <BrandLogo compact />
+        <BrandLogo compact preview={preview} />
         <button
           ref={buttonRef}
           type="button"

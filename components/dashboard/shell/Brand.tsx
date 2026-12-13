@@ -12,7 +12,7 @@ export const BRAND = {
 } as const;
 
 /** The Mile & Dial wordmark (cream ink, transparent) for the sidebar and the mobile top bar. */
-export function BrandLogo({ compact }: { compact?: boolean }) {
+export function BrandLogo({ compact, preview = false }: { compact?: boolean; preview?: boolean }) {
   return (
     <div className="leading-tight">
       <Image
@@ -24,7 +24,7 @@ export function BrandLogo({ compact }: { compact?: boolean }) {
         priority
         className={cn("w-auto", compact ? "h-8" : "h-10")}
       />
-      <span className={cn("mt-1 text-[11px] text-muted", compact ? "sr-only" : "block")}>Survey dashboard · local</span>
+      <span className={cn("mt-1 text-[11px] text-muted", compact ? "sr-only" : "block")}>Survey dashboard · {preview ? "preview" : "local"}</span>
     </div>
   );
 }

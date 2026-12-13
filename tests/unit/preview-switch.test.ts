@@ -160,3 +160,16 @@ describe("sync-survey without ../survey-designs (fresh clone, Vercel)", () => {
     expect(() => checkCommittedCopies(makeApp({}))).toThrow(/public\/survey\.html/);
   });
 });
+
+describe("dashboard titles say which mode the dashboard is in", () => {
+  it("local when the switch is off, preview when it is on", async () => {
+    const { dashboardMode, dashboardTitle } = await import("@/lib/dashboard/title");
+    vi.stubEnv("DASHBOARD_PREVIEW_OPEN", undefined);
+    expect(dashboardMode()).toBe("local");
+    expect(dashboardTitle()).toBe("Mile & Dial · Survey dashboard (local)");
+    expect(dashboardTitle("Leads")).toBe("Leads · Mile & Dial survey dashboard (local)");
+    vi.stubEnv("DASHBOARD_PREVIEW_OPEN", "1");
+    expect(dashboardMode()).toBe("preview");
+    expect(dashboardTitle("Leads")).toBe("Leads · Mile & Dial survey dashboard (preview)");
+  });
+});

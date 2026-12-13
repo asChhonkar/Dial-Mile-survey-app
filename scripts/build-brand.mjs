@@ -2,8 +2,6 @@
 /**
  * Builds the brand images from the untouched original in ../survey-designs/brand/source/:
  *   dial-mile-original.png   the Dial&Mile logo as supplied on 13 Dec 2026 (cream on navy, with tagline).
- *                            (mile-dial-original.png, the first logo from when the brand was
- *                            "Mile & Dial", is kept there as a record. Nothing uses it.)
  *
  * Output (../survey-designs/brand/, then copied to public/brand/ by sync-survey.mjs):
  *   dial-mile-lockup-cream.png          wordmark + tagline, cream, transparent (footer, on the navy panel)
@@ -12,10 +10,9 @@
  *   dial-mile-icon.png                  the ampersand on navy, square (browser tab icon; also app/icon.png)
  *
  * Background removal is an "un-blend": pixel = bg·(1−a) + ink·a, solved for a and ink.
- * SWAP_WORDS can swap the two words around the ampersand (it was tried on 13 Dec 2026, when the
- * name was briefly thought to be "Mile&Dial"). It is off: the logo is used exactly as supplied.
+ * SWAP_WORDS can swap the two words around the ampersand. It is off: the logo is used exactly as supplied.
  */
-import { mkdirSync, rmSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -171,17 +168,5 @@ const icon = await sharp({ create: { width: side, height: side, channels: 3, bac
 await sharp(icon).resize(256, 256).png().toFile(resolve(brand, "dial-mile-icon.png"));
 // The dashboard's tab icon (Next.js app/icon.png convention).
 await sharp(icon).resize(256, 256).png().toFile(resolve(here, "..", "app", "icon.png"));
-
-// Images from the first logo ("Mile & Dial") and the VyaptIX mark, which nothing uses any more.
-for (const old of [
-  "mile-dial-wordmark-cream.png",
-  "mile-dial-wordmark-ink.png",
-  "mile-dial-lockup-cream.png",
-  "mile-dial-wordmark-blue.png",
-  "mile-dial-wordmark-blue-on-dark.png",
-  "mile-dial-icon.png",
-  "vyaptix-logo.png",
-])
-  rmSync(resolve(brand, old), { force: true });
 
 console.log("build-brand: words", SWAP_WORDS ? "swapped" : "as supplied (Dial&Mile)", "| wordmark", cream.word, "| wrote 4 images to", brand);

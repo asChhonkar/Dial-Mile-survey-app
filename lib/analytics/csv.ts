@@ -3,7 +3,7 @@
  * (formula-injection guard, RFC 4180 quoting, UTF-8 BOM, CRLF).
  */
 
-/** Columns of the default export: NO whatsapp, consent_at, ip_hash or user_agent. */
+/** Columns of the default export: NO name, email, whatsapp, consent_at, ip_hash or user_agent. */
 export const EXPORT_COLUMNS = [
   "id", "day", "received_at", "survey_version", "design", "src", "device", "duration_sec",
   "sell_pct", "buy_pct", "city", "age", "owned_count", "brand", "paid", "bought_when",
@@ -13,7 +13,7 @@ export const EXPORT_COLUMNS = [
 ] as const;
 
 /** The leads file (pii=1) adds these. */
-export const LEADS_EXTRA_COLUMNS = ["whatsapp", "consent_at"] as const;
+export const LEADS_EXTRA_COLUMNS = ["contact_name", "contact_email", "whatsapp", "consent_at"] as const;
 
 /** One CSV cell: arrays of strings joined with "; ", objects as JSON, formula guard, quoting. */
 export function csvCell(v: unknown): string {
@@ -38,10 +38,12 @@ export function buildCsv(columns: readonly string[], rows: readonly Record<strin
   return BOM + lines.join("\r\n") + "\r\n";
 }
 
-/** Export rows → CSV. pii=true: opted-in rows only, plus whatsapp + consent_at. */
+/** Export rows → CSV. pii=true: opted-in rows with at least one contact detail, plus the leads columns. */
 export function buildExportCsv(rows: readonly Record<string, unknown>[], pii: boolean): string {
   const cols: string[] = pii ? [...EXPORT_COLUMNS, ...LEADS_EXTRA_COLUMNS] : [...EXPORT_COLUMNS];
-  const kept = pii ? rows.filter((r) => r.consent === true && !!r.whatsapp) : rows;
+  const kept = pii
+    ? rows.filter((r) => r.consent === true && (!!r.whatsapp || !!r.contact_email || !!r.contact_name))
+    : rows;
   return buildCsv(cols, kept);
 }
 

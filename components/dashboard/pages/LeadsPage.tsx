@@ -10,7 +10,7 @@ import { useReveal } from "@/lib/dashboard/use-reveal";
 import { withParams } from "@/lib/dashboard/filters";
 import { fmtDateTime } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
-import { PhoneCell } from "../responses/PhoneCell";
+import { MaskedValue, RevealButton } from "../responses/ContactReveal";
 import { Pagination, SearchBox, TableMessage, TableSkeleton } from "../responses/TableParts";
 
 export function LeadsPage() {
@@ -24,15 +24,15 @@ export function LeadsPage() {
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
         <p className="flex items-start gap-2 text-xs text-muted sm:max-w-xl">
           <ShieldAlert className="mt-px size-4 shrink-0 text-gold" aria-hidden="true" />
-          People who opted in to WhatsApp. Numbers are personal data: reveal only when you are about to contact someone, and keep the
-          leads CSV off shared drives. Both exports use the current filters.
+          People who left contact details and agreed to be contacted. Names, emails and numbers are personal data: reveal only when
+          you are about to contact someone, and keep the leads CSV off shared drives. Both exports use the current filters.
         </p>
         <div className="flex flex-wrap gap-2">
           <a href={withParams("/api/dashboard/export", filters)} download className={buttonClasses({ variant: "secondary" })}>
-            <Download aria-hidden="true" /> CSV (no phone numbers)
+            <Download aria-hidden="true" /> CSV (no contact details)
           </a>
           <a href={withParams("/api/dashboard/export", filters, { pii: 1 })} download className={buttonClasses({ variant: "primary" })}>
-            <Download aria-hidden="true" /> Leads CSV (with numbers)
+            <Download aria-hidden="true" /> Leads CSV (with contact details)
           </a>
         </div>
       </Card>
@@ -50,11 +50,16 @@ export function LeadsPage() {
         ) : (
           <>
             <TableScroll tabIndex={0} aria-label="Leads table (scrolls sideways)" className={cn("transition-opacity", (p.isRefreshing || p.isStale) && "opacity-55")}>
-              <Table className="min-w-[760px]">
+              <Table className="min-w-[1080px]">
                 <caption className="sr-only">Opted-in leads</caption>
                 <THead>
                   <tr>
+                    <TH>Name</TH>
+                    <TH>Email</TH>
                     <TH>WhatsApp</TH>
+                    <TH>
+                      <span className="sr-only">Reveal contact details</span>
+                    </TH>
                     <TH>Consent time</TH>
                     <TH>City</TH>
                     <TH>Budget</TH>
@@ -63,13 +68,23 @@ export function LeadsPage() {
                   </tr>
                 </THead>
                 <tbody>
-                  {rows.map((r) => (
+                  {rows.map((r) => {
+                    const shown = rv.isRevealed(r.id);
+                    const real = rv.contactFor(r.id);
+                    return (
                     <TR key={r.id} className="hover:bg-tint/[0.03] light:hover:bg-tint/[0.05]">
                       <TD>
-                        <PhoneCell
-                          masked={r.whatsappMasked}
-                          revealed={rv.numberFor(r.id)}
-                          isRevealed={rv.isRevealed(r.id)}
+                        <MaskedValue masked={r.nameMasked} revealed={real?.name} isRevealed={shown} />
+                      </TD>
+                      <TD>
+                        <MaskedValue masked={r.emailMasked} revealed={real?.email} isRevealed={shown} className="break-all" />
+                      </TD>
+                      <TD>
+                        <MaskedValue masked={r.whatsappMasked} revealed={real?.whatsapp} isRevealed={shown} className="num" />
+                      </TD>
+                      <TD>
+                        <RevealButton
+                          isRevealed={shown}
                           pending={rv.isPending(r.id)}
                           error={rv.errorFor(r.id)}
                           onReveal={() => void rv.reveal(r.id)}
@@ -82,7 +97,8 @@ export function LeadsPage() {
                       <TD className="text-fg">{r.interest ?? "—"}</TD>
                       <TD className="text-muted">{r.src}</TD>
                     </TR>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </Table>
             </TableScroll>

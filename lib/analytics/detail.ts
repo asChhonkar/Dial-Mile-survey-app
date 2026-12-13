@@ -4,7 +4,7 @@
  */
 import { optionLabel, optionValue, type SurveyQuestion, type WatchSurveyApi } from "@/lib/survey-def";
 import { brandBucket, flagsFor } from "./aggregate";
-import { maskPhone } from "./mask";
+import { maskEmail, maskName, maskPhone } from "./mask";
 import type { AnswerItem, ResponseDetail, ResponseRow } from "./types";
 
 export const NO_ANSWER = "—";
@@ -12,7 +12,7 @@ export const NO_ANSWER = "—";
 /** v_responses row plus the timestamps the drawer shows. */
 export type DetailRow = ResponseRow & { started_at: string | null; submitted_at: string | null };
 
-/** Types shown elsewhere in the drawer (buy-test rows, WhatsApp) or with no column of their own. */
+/** Types shown elsewhere in the drawer (buy-test rows, contact details) or with no column of their own. */
 const SKIP_TYPES = new Set(["pricetest", "phone", "text"]);
 
 function labelOf(q: SurveyQuestion, value: string): string {
@@ -92,6 +92,8 @@ export function buildDetail(
     flags: flagsFor(row, opts.dupIds),
     answers,
     buyTest,
+    contactName: opts.reveal ? row.contact_name : maskName(row.contact_name),
+    contactEmail: opts.reveal ? row.contact_email : maskEmail(row.contact_email),
     whatsapp: opts.reveal ? row.whatsapp : maskPhone(row.whatsapp),
     whatsappRevealed: opts.reveal,
     consent: row.consent,

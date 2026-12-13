@@ -229,6 +229,33 @@ describe("POST /api/response", () => {
     expect((await bad.json()).fields.id).toBeDefined();
   });
 
+  it("name and email are stored with the number; an email alone is stored too", async () => {
+    const consent_at = new Date().toISOString();
+    const full = makePayload({ contact_name: "Test Person", contact_email: "test.person@example.com" });
+    expect((await sendResponse(full)).status).toBe(200);
+    const [a] = await rowsById(String(full.id));
+    expect(a).toMatchObject({ contact_name: "Test Person", contact_email: "test.person@example.com", whatsapp: "9876543210", consent: true });
+
+    const emailOnly = makePayload({ whatsapp: null, contact_email: "Only.Email@Example.com", consent: true, consent_at });
+    expect((await sendResponse(emailOnly)).status).toBe(200);
+    const [b] = await rowsById(String(emailOnly.id));
+    expect(b).toMatchObject({ contact_name: null, contact_email: "only.email@example.com", whatsapp: null, consent: true });
+  });
+
+  it("name or email without consent → 422 with fields.consent, nothing stored", async () => {
+    const p = makePayload({ whatsapp: null, contact_name: "Test Person", consent: false, consent_at: null });
+    const res = await sendResponse(p);
+    expect(res.status).toBe(422);
+    expect((await res.json()).fields.consent).toBeDefined();
+    expect(await rowsById(String(p.id))).toHaveLength(0);
+
+    const bad = makePayload({ contact_email: "not-an-email" });
+    const res2 = await sendResponse(bad);
+    expect(res2.status).toBe(422);
+    expect((await res2.json()).fields.contact_email).toBeDefined();
+    expect(await rowsById(String(bad.id))).toHaveLength(0);
+  });
+
   it("WhatsApp number without consent → 422 with fields.consent", async () => {
     const p = makePayload({ whatsapp: "9876543210", consent: false, consent_at: null });
     const res = await sendResponse(p);

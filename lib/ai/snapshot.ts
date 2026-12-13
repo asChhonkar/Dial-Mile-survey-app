@@ -7,7 +7,7 @@ import type { CountRow, DashboardSummary, Distribution } from "@/lib/analytics/t
  * minus anything personal. DashboardSummary should already hold aggregates only;
  * this module is a second, defensive line:
  *   - personal / identifying KEYS are dropped wherever they appear
- *     (whatsapp, phone, ip / ip_hash, user agent, response ids, free text, consent times);
+ *     (name, e-mail, whatsapp, phone, ip / ip_hash, user agent, response ids, free text, consent times);
  *   - personal-looking STRING VALUES are redacted (Indian mobile numbers, UUIDs,
  *     e-mail addresses, IPv4 addresses);
  *   - very long strings (possible free text) are cut to MAX_STRING characters;
@@ -26,6 +26,7 @@ const BLOCKED_KEY_PATTERNS: RegExp[] = [
   /phone/i,
   /mobile/i,
   /e_?mail/i,
+  /contact_?name/i,
   /^ip$/i,
   /ip_?hash/i,
   /ip_?address/i,

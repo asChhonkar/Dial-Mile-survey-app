@@ -3,7 +3,7 @@
  * No I/O here. lib/analytics/server.ts fetches rows and calls these; unit tests
  * call them with hand-made fixtures.
  */
-import { maskPhone } from "./mask";
+import { maskEmail, maskName, maskPhone } from "./mask";
 import { median, ratio, wilson } from "./stats";
 import type {
   BuyCell,
@@ -501,7 +501,7 @@ export function sortRows(rows: readonly ResponseRow[], sort: ResponseSort, meta:
   return rows.slice().sort((a, b) => cmp[sort](a, b) || tiebreak(a, b));
 }
 
-/** Browser-safe list row: WhatsApp masked, no ip_hash, no raw number. */
+/** Browser-safe list row: name, email and WhatsApp masked; no ip_hash, no raw contact details. */
 export function toListRow(r: ResponseRow, dupIds: ReadonlySet<string>): ResponseListRow {
   return {
     id: r.id,
@@ -517,6 +517,8 @@ export function toListRow(r: ResponseRow, dupIds: ReadonlySet<string>): Response
     consent: r.consent,
     consentAt: r.consent_at,
     interest: r.interest,
+    nameMasked: maskName(r.contact_name),
+    emailMasked: maskEmail(r.contact_email),
     whatsappMasked: maskPhone(r.whatsapp),
     durationSec: r.duration_sec,
     isDemo: r.is_demo,

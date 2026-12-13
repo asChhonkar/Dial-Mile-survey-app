@@ -704,17 +704,19 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
   }
   function textHTML(q) {
     var v = session.answers[q.id] || '';
-    return '<input class="txt" type="text" id="in-' + q.id + '" data-q="' + q.id + '" data-fk="' + q.id + ':t" maxlength="' + (q.maxLength || 60) +
-      '" value="' + esc(v) + '" aria-labelledby="ql-' + q.id + '" aria-describedby="qe-' + q.id + '" autocomplete="off" placeholder="Type the brand">';
+    return '<input class="txt" type="' + esc(q.inputType || 'text') + '" id="in-' + q.id + '" data-q="' + q.id + '" data-fk="' + q.id + ':t" maxlength="' + (q.maxLength || 60) +
+      '" value="' + esc(v) + '" aria-labelledby="ql-' + q.id + '" aria-describedby="qe-' + q.id + '" autocomplete="' + esc(q.autocomplete || 'off') + '"' +
+      (q.inputMode ? ' inputmode="' + esc(q.inputMode) + '"' : '') + (q.format === 'email' ? ' autocapitalize="off" spellcheck="false"' : '') +
+      ' placeholder="' + esc(q.placeholder || 'Type your answer') + '">';
   }
   function phoneHTML(q) {
     var v = session.answers[q.id] || { number: '', consent: false };
     return '<div class="phone"><span class="cc" aria-hidden="true">+91</span><input type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" id="in-' + q.id +
       '" data-q="' + q.id + '" data-fk="' + q.id + ':n" value="' + esc(v.number || '') + '" aria-labelledby="ql-' + q.id + '" aria-describedby="qe-' + q.id + ' pn-' + q.id +
       '" placeholder="10-digit mobile"></div>' +
-      '<p class="phone-note" id="pn-' + q.id + '">' + ic('lock') + '<span>Indian number, +91. We never share your number.</span></p>' +
+      '<p class="phone-note" id="pn-' + q.id + '">' + ic('lock') + '<span>Indian number, +91. We never share your details.</span></p>' +
       '<label class="chk"><input type="checkbox" id="ck-' + q.id + '" data-q="' + q.id + '" data-fk="' + q.id + ':c"' + (v.consent ? ' checked' : '') +
-      '><span>I agree to be contacted on WhatsApp about early access. I can opt out anytime.</span></label>';
+      '><span>I agree to be contacted by Dial&amp;Mile on WhatsApp or email about early access. I can opt out anytime.</span></label>';
   }
   function qBlock(q, n, cls, i) {
     var body;
@@ -871,6 +873,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       case 'convince': return v.length + ' of ' + q.max + ' trust factors chosen, led by ' + lc(v[0]) + '.';
       case 'channel': return v === 'No preference' ? 'Open to any channel.' : 'Prefers to deal via ' + v + '.';
       case 'interest': return 'Early access as: ' + lc(v) + '.';
+      case 'contact_name': return String(v).trim() ? 'Name noted. Kept private.' : null;
+      case 'contact_email': return WS.validate(q, v) ? null : 'Email added for early access. Kept private.';
       case 'whatsapp':
         if (/^[6-9]\d{9}$/.test(v.number || '') && v.consent) return 'Number added for early access. Kept private.';
         return null;
@@ -1005,8 +1009,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       '<h1 class="display" id="h-intro" tabindex="-1">The future of <em>pre&#8209;owned</em> watches</h1>' +
       '<p class="dek">A short survey on buying and selling watches worth Rs 20,000 and more. As you answer, <b>Signal</b> writes a live reading of your preferences in the margin.</p>' +
       '<ul class="facts"><li>' + ic('clock') + '<span><b>About 3 minutes.</b> One question at a glance, no typing needed.</span></li>' +
-      '<li>' + ic('anon') + '<span><b>Anonymous</b> unless you choose to leave a number.</span></li>' +
-      '<li>' + ic('lock') + '<span>Answers are used only for research. We never share your number.</span></li></ul>' +
+      '<li>' + ic('anon') + '<span><b>Anonymous</b> unless you choose to leave your contact details.</span></li>' +
+      '<li>' + ic('lock') + '<span>Answers are used only for research. We never share your details.</span></li></ul>' +
       '</div><figure class="dial" aria-hidden="true">' + dialSVG() + '</figure></div>' +
       '<p class="fine">Signal is a set of simple rules running in your browser. It reflects your own answers back to you and does not value, price or authenticate watches.</p></div>' +
       '<div class="actions"><button type="button" class="btn-primary" data-act="begin"><span>Begin the survey</span>' + ic('right', 'go') + '</button></div></section>';
@@ -1087,7 +1091,7 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     if (S.busy) return;
     var st = curStep(), first = null;
     vq(st).forEach(function (q) {
-      var err = WS.validate(q, session.answers[q.id]);
+      var err = WS.validate(q, session.answers[q.id], session.answers);
       if (err) {
         S.errs[q.id] = err;
         var e = $('qe-' + q.id), el = $('q-' + q.id);
@@ -1210,6 +1214,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       t.style.setProperty('--p', (v / (q.stops.length - 1) * 100) + '%');
     } else if (q.type === 'text') {
       setAnswer(id, t.value.trim() ? t.value : null, { noSync: true, quiet: true });
+      // The consent box sits under the number: a change to name or email can settle its error.
+      if (S.errs.whatsapp && QMAP.whatsapp && !WS.validate(QMAP.whatsapp, session.answers.whatsapp, session.answers)) clearErr('whatsapp');
     } else if (q.type === 'phone') {
       setAnswer(id, readPhone(id), { noSync: true, quiet: true });
     }

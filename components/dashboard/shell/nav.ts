@@ -12,7 +12,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard/experiments", label: "Experiments", description: "Sell offer arms and the buy price test", icon: FlaskConical },
   { href: "/dashboard/market", label: "Market", description: "Budgets, brands, barriers and trust", icon: Store },
   { href: "/dashboard/responses", label: "Responses", description: "Every completed response", icon: Rows3 },
-  { href: "/dashboard/leads", label: "Leads", description: "People who opted in to WhatsApp", icon: Contact },
+  { href: "/dashboard/leads", label: "Leads", description: "People who left contact details", icon: Contact },
   { href: "/dashboard/ai", label: "AI", description: "Generated summaries", icon: Sparkles },
 ];
 

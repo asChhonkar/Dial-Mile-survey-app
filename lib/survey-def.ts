@@ -26,6 +26,11 @@ export interface SurveyQuestion {
   exclusive?: string;
   maxLength?: number;
   format?: string;
+  /** Text questions only: how the browser input is set up. */
+  inputType?: string;
+  inputMode?: string;
+  autocomplete?: string;
+  placeholder?: string;
   defaultIndex?: number;
   lastStopSuffix?: string;
   showIf?: (answers: Record<string, unknown>) => boolean;
@@ -79,7 +84,7 @@ export interface WatchSurveyApi {
   sellOffer(session: SurveySession): number | null;
   buyRows(session: SurveySession): { id: string; name: string; newPrice: number; usedPrice: number }[];
   sliderLabel(q: SurveyQuestion, index: number, session?: SurveySession): string;
-  validate(q: SurveyQuestion, value: unknown): string | null;
+  validate(q: SurveyQuestion, value: unknown, answers?: Record<string, unknown>): string | null;
   toggleMulti(q: SurveyQuestion, current: unknown, option: string): string[];
   pruneHidden(session: SurveySession): void;
   profile(session: SurveySession): { title: string; line: string; trustSignals: string[] };

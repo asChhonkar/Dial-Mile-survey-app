@@ -543,6 +543,14 @@ export function generateSeed(options: SeedOptions = {}): SeedDataset {
     payload.started_at = iso(started);
     payload.submitted_at = iso(submitted);
     if (payload.consent) payload.consent_at = iso(submitted - int(rng, 5_000, 25_000));
+    // Demo leads get obviously fake contact details, derived from the fake number: no extra
+    // random draws, so every other value in the dataset stays what it was before these fields
+    // existed. Same rule as the backfill in supabase/migrations/20261213120000_contact_details.sql.
+    if (payload.consent && typeof payload.whatsapp === "string") {
+      const tag = payload.whatsapp.slice(-5);
+      payload.contact_name = `Demo Lead ${tag}`;
+      payload.contact_email = Number(tag) % 3 === 0 ? null : `demo.lead${tag}@example.com`;
+    }
     responses.push({ ...payload, received_at: iso(received), ip_hash: hex(rng, 32), country: null, is_demo: true });
     addProgress(payload.id, payload.design, payload.src, stepsReached, started, submitted);
   }

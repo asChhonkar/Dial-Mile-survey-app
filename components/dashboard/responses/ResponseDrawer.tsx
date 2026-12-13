@@ -12,7 +12,7 @@ import { useReveal } from "@/lib/dashboard/use-reveal";
 import { fmtDateTimeFull, fmtDuration, fmtRupees } from "@/lib/dashboard/format";
 import { PLACEHOLDER_NOTE } from "../charts/chart-theme";
 import { FlagChips } from "./FlagChips";
-import { PhoneCell } from "./PhoneCell";
+import { MaskedValue, RevealButton } from "./ContactReveal";
 
 function answerTone(a: string): "yes" | "maybe" | "no" | "neutral" {
   const v = a.toLowerCase();
@@ -46,6 +46,9 @@ function Meta({ label, children }: { label: string; children: ReactNode }) {
 
 function DetailBody({ d }: { d: ResponseDetail }) {
   const rv = useReveal();
+  const shown = rv.isRevealed(d.id);
+  const real = rv.contactFor(d.id);
+  const hasContact = Boolean(d.contactName || d.contactEmail || d.whatsapp);
   return (
     <div className="space-y-6">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3">
@@ -78,18 +81,38 @@ function DetailBody({ d }: { d: ResponseDetail }) {
 
       <section aria-labelledby="drawer-contact" className="rounded-xl border border-line bg-tint/[0.02] p-3">
         <h3 id="drawer-contact" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          WhatsApp
+          Contact details
         </h3>
+        <dl className="mb-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
+          <div className="min-w-0">
+            <dt className="text-[11px] text-muted">Name</dt>
+            <dd className="break-words">
+              <MaskedValue masked={d.contactName} revealed={real?.name} isRevealed={shown} />
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[11px] text-muted">Email</dt>
+            <dd className="break-all">
+              <MaskedValue masked={d.contactEmail} revealed={real?.email} isRevealed={shown} />
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-[11px] text-muted">WhatsApp</dt>
+            <dd>
+              <MaskedValue masked={d.whatsapp} revealed={real?.whatsapp} isRevealed={shown} className="num" />
+            </dd>
+          </div>
+        </dl>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-          <PhoneCell
-            masked={d.whatsapp}
-            revealed={rv.numberFor(d.id)}
-            isRevealed={rv.isRevealed(d.id)}
-            pending={rv.isPending(d.id)}
-            error={rv.errorFor(d.id)}
-            onReveal={() => void rv.reveal(d.id)}
-            onHide={() => rv.hide(d.id)}
-          />
+          {hasContact ? (
+            <RevealButton
+              isRevealed={shown}
+              pending={rv.isPending(d.id)}
+              error={rv.errorFor(d.id)}
+              onReveal={() => void rv.reveal(d.id)}
+              onHide={() => rv.hide(d.id)}
+            />
+          ) : null}
           <span className="text-xs text-muted">
             {d.consent ? `Consented ${fmtDateTimeFull(d.consentAt)}` : "No consent given"}
           </span>

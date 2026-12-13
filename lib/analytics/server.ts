@@ -37,7 +37,7 @@ export const RESPONSE_COLUMNS = [
   "sell_pct", "buy_pct", "city", "age", "owned_count", "brand", "paid", "bought_when", "box_papers",
   "sold_before", "sell_offer", "sell_answer", "sell_min_pct", "trade_in", "sell_mode",
   "bought_used_before", "budget", "brands_wanted", "buy_test", "barriers", "convince", "channel",
-  "interest", "whatsapp", "consent", "consent_at", "ip_hash", "is_demo",
+  "interest", "contact_name", "contact_email", "whatsapp", "consent", "consent_at", "ip_hash", "is_demo",
 ].join(",");
 
 const PROGRESS_COLUMNS = "response_id,step,src,design,received_at,is_demo";
@@ -170,7 +170,7 @@ export async function loadSummary(filters: DashboardFilters): Promise<DashboardS
   });
 }
 
-/** Paged, searchable, sortable list. WhatsApp masked; no ip_hash / raw number. */
+/** Paged, searchable, sortable list. Contact details masked; no ip_hash / raw number. */
 export async function loadResponsesPage(filters: DashboardFilters, p: ListParams): Promise<ResponsesPage> {
   const [rows, global] = await Promise.all([fetchResponses(filters, { consentOnly: p.consentOnly }), fetchGlobal()]);
   const matched = sortRows(searchRows(rows, p.q), p.sort, surveyMeta());
@@ -185,7 +185,7 @@ export async function loadResponsesPage(filters: DashboardFilters, p: ListParams
 /**
  * One completed response by id (filters intentionally NOT applied: an id is
  * an exact lookup; the drawer opens it from an already-filtered list).
- * Returns null when not found. reveal=true returns the real WhatsApp number.
+ * Returns null when not found. reveal=true returns the real name, email and WhatsApp number.
  */
 export async function loadResponseDetail(id: string, opts: { reveal: boolean }): Promise<ResponseDetail | null> {
   const { data, error } = await query("v_responses", `${RESPONSE_COLUMNS},started_at,submitted_at`)
@@ -213,7 +213,7 @@ export async function loadExportRows(filters: DashboardFilters, opts: { pii: boo
     "box_papers", "sold_before", "sell_offer", "sell_answer", "sell_min_pct", "trade_in",
     "sell_mode", "bought_used_before", "budget", "brands_wanted", "buy_test", "barriers",
     "convince", "channel", "interest", "consent", "country", "is_demo",
-    ...(opts.pii ? ["whatsapp", "consent_at"] : []),
+    ...(opts.pii ? ["contact_name", "contact_email", "whatsapp", "consent_at"] : []),
   ].join(",");
   return fetchAll<Record<string, unknown>>("v_responses(export)", (a, b) => {
     let q = applyResponseFilters(query("v_responses", cols), filters);

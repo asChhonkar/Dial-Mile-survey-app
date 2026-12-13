@@ -11,6 +11,23 @@ const src = z
   .max(40)
   .transform((s) => s.replace(/[^\w-]/g, "").slice(0, 40) || "direct");
 const design = z.enum(["A", "B", "C", "D", "E"]);
+// Same rule as the form (survey-data.js): something@something.tld, no spaces.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Optional contact text. Missing, null or blank all become null: a copy of the
+// form that a browser cached before these fields existed does not send them.
+const contactName = z
+  .string()
+  .trim()
+  .max(80)
+  .nullish()
+  .transform((v) => v || null);
+const contactEmail = z
+  .string()
+  .trim()
+  .max(254)
+  .refine((v) => v === "" || EMAIL_RE.test(v), { message: "Not an email address" })
+  .nullish()
+  .transform((v) => (v ? v.toLowerCase() : null));
 
 export const responseSchema = z
   .object({
@@ -55,14 +72,16 @@ export const responseSchema = z
     convince: textList(3),
     channel: optText(30),
     interest: optText(30),
+    contact_name: contactName,
+    contact_email: contactEmail,
     whatsapp: z.string().regex(/^[6-9]\d{9}$/).nullable(),
     consent: z.boolean(),
     consent_at: z.iso.datetime().nullable(),
     user_agent: z.string().max(300),
     hp: z.string().max(500),
   })
-  .refine((d) => !d.whatsapp || d.consent, {
-    message: "A WhatsApp number needs consent",
+  .refine((d) => !(d.whatsapp || d.contact_name || d.contact_email) || d.consent, {
+    message: "Contact details need consent",
     path: ["consent"],
   });
 

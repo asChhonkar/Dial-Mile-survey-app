@@ -748,7 +748,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
           '<div class="stops" aria-hidden="true">' + st + '</div><div class="range-ends" aria-hidden="true"><span>' + esc(ends[0]) + '</span><span>' + esc(ends[1]) + '</span></div></div>';
         break;
       case 'text':
-        body = '<input type="text" class="text" id="' + inId + '" maxlength="' + (q.maxLength || 60) + '" autocomplete="off" data-act="text" data-q="' + id + '" data-key="' + id + ':t" value="' + esc(a || '') + '"' + desc + '>';
+        body = '<input type="' + esc(q.inputType || 'text') + '" class="text" id="' + inId + '" maxlength="' + (q.maxLength || 60) + '" autocomplete="' + esc(q.autocomplete || 'off') + '"' + (q.inputMode ? ' inputmode="' + esc(q.inputMode) + '"' : '') + (q.format === 'email' ? ' autocapitalize="off" spellcheck="false"' : '') + (q.placeholder ? ' placeholder="' + esc(q.placeholder) + '"' : '') + ' data-act="text" data-q="' + id + '" data-key="' + id + ':t" value="' + esc(a || '') + '"' + desc + '>';
         break;
       case 'pricetest':
         var val = a || {}, ol = opts(q);
@@ -764,7 +764,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       case 'phone':
         var pv = a || { number: '', consent: false };
         body = '<div class="phone"><span class="cc" aria-hidden="true">+91</span><input type="tel" id="' + inId + '" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210" data-act="phone" data-q="' + id + '" data-key="' + id + ':n" value="' + esc(pv.number || '') + '"' + desc + '></div>' +
-          '<label class="check"><input type="checkbox" data-act="consent" data-q="' + id + '" data-key="' + id + ':c"' + (pv.consent ? ' checked' : '') + '><span>I agree to be contacted on WhatsApp about early access. I can opt out anytime.</span></label>';
+          '<label class="check"><input type="checkbox" data-act="consent" data-q="' + id + '" data-key="' + id + ':c"' + (pv.consent ? ' checked' : '') + '><span>I agree to be contacted by Dial&amp;Mile on WhatsApp or email about early access. I can opt out anytime.</span></label>';
         break;
     }
     var errHTML = '<p class="err" id="err-' + id + '">' + (err ? icon('alert', 16) + '<span>' + esc(err) + '</span>' : '') + '</p>';
@@ -792,7 +792,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     S.maxFlash = null;
   }
   function clearErr(qid) {
-    if (!S.errors[qid] || WS.validate(QMAP[qid], session.answers[qid])) return;
+    if (!S.errors[qid] || WS.validate(QMAP[qid], session.answers[qid], session.answers)) return;
     delete S.errors[qid];
     var qe = $('[data-qid="' + qid + '"]', panel), ee = $('#err-' + qid);
     if (qe) qe.classList.remove('has-err');
@@ -802,7 +802,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
   function setAnswer(qid, v) {
     session.answers[qid] = v;
     WS.pruneHidden(session);
-    if (S.errors[qid] && !WS.validate(QMAP[qid], session.answers[qid])) delete S.errors[qid];
+    if (S.errors[qid] && !WS.validate(QMAP[qid], session.answers[qid], session.answers)) delete S.errors[qid];
     renderQs();
     updateDial();
     var t = insightFor(qid); if (t) setInsight(t);
@@ -817,7 +817,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       '<div class="step-head" style="padding-top:18px"><p class="eyebrow">A Dial&amp;Mile survey · Delhi NCR</p>' +
       '<h2 class="hero" id="introTitle" tabindex="-1">The future of <em>pre&#8209;owned</em> watches</h2>' +
       '<p class="lede">A short survey on buying and selling watches worth Rs 20,000 and above. Each answer lights a marker on the dial as your profile takes shape.</p>' +
-      '<ul class="facts">' + fact('clock', 'About 3 minutes') + fact('eyeoff', 'Anonymous', 'Unless you choose to leave a number.') + fact('lock', 'Private by design', 'Answers are used only for research. We never share your number.') + '</ul></div>' +
+      '<ul class="facts">' + fact('clock', 'About 3 minutes') + fact('eyeoff', 'Anonymous', 'Unless you choose to leave your contact details.') + fact('lock', 'Private by design', 'Answers are used only for research. We never share your details.') + '</ul></div>' +
       '<div class="nav"><button type="button" class="btn btn-primary" data-act="start">Begin' + icon('arrowR') + '</button></div></section>';
     updateDial();
     setInsight('Each answer lights a marker on the dial.');
@@ -859,7 +859,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     var st = steps(), i = stepIndex(), step = st[i], first = null, msgs = [];
     S.errors = {};
     WS.visibleQuestions(step, session.answers).forEach(function (q) {
-      var e = WS.validate(q, session.answers[q.id]);
+      var e = WS.validate(q, session.answers[q.id], session.answers);
       if (e) { S.errors[q.id] = e; msgs.push(q.label + ': ' + e); if (!first) first = q; }
     });
     if (first) {
@@ -1007,6 +1007,8 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       clearErr(qid); updateDial(); setInsight(insightFor(qid) || defaultInsight());
     } else if (act === 'text') {
       session.answers[qid] = t.value.slice(0, q.maxLength || 60);
+      // The consent box sits under the number: a change to name or email can settle its error.
+      if (qid !== 'whatsapp' && QMAP.whatsapp) clearErr('whatsapp');
       clearErr(qid); updateDial();
     } else if (act === 'phone') {
       var d = t.value.replace(/\D/g, '').slice(0, 10);

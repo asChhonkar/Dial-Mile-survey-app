@@ -52,7 +52,7 @@ function tiles(k: Kpis): Tile[] {
     },
     {
       key: "optins",
-      label: "WhatsApp opt-ins",
+      label: "Contact opt-ins",
       value: fmtInt(k.optins),
       sub: k.completed ? `${fmtPct(k.optins / k.completed, 1)} of completed` : "of completed",
       icon: <MessageCircle />,

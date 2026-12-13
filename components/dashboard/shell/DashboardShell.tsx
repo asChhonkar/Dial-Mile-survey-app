@@ -27,7 +27,7 @@ function PreviewBanner() {
       <TriangleAlert className="mt-px size-4 shrink-0 sm:mt-0" aria-hidden="true" />
       <span>
         <span className="font-semibold">Preview mode: no login. Demo data only.</span> Anyone with this address can open it, so
-        don&apos;t enter real phone numbers in the form.
+        don&apos;t enter real contact details in the form.
       </span>
     </div>
   );

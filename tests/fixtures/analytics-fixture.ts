@@ -44,6 +44,8 @@ export function row(over: Partial<ResponseRow> = {}): ResponseRow {
     convince: ["12-month warranty"],
     channel: "Website",
     interest: null,
+    contact_name: null,
+    contact_email: null,
     whatsapp: null,
     consent: false,
     consent_at: null,

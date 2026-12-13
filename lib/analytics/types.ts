@@ -6,7 +6,7 @@
  * Conventions:
  *  - Rates/percentages are FRACTIONS 0..1 (UI formats them), or null when the base is 0.
  *  - Days are IST calendar dates "YYYY-MM-DD" derived from received_at.
- *  - Nothing here may contain personal data except where explicitly marked (WhatsApp, masked by default).
+ *  - Nothing here may contain personal data except where explicitly marked (name, email, WhatsApp: masked by default).
  */
 
 // ---------------- Filters ----------------
@@ -54,6 +54,8 @@ export interface ResponseRow {
   convince: string[];
   channel: string | null;
   interest: string | null;
+  contact_name: string | null; // PERSONAL — same rule as whatsapp
+  contact_email: string | null; // PERSONAL — same rule as whatsapp
   whatsapp: string | null; // PERSONAL — never leaves the server unmasked except reveal=1 / leads CSV
   consent: boolean;
   consent_at: string | null;
@@ -120,7 +122,7 @@ export interface Kpis {
   sellOffered: number; // owners who answered the sell offer
   sellYes: number;
   sellYesRate: number | null; // sellYes / sellOffered
-  optins: number; // WhatsApp opt-ins (consent = true)
+  optins: number; // people who left contact details (consent = true)
 }
 
 export interface GoalTracker {
@@ -258,6 +260,8 @@ export interface ResponseListRow {
   consent: boolean;
   consentAt: string | null;
   interest: string | null;
+  nameMasked: string | null; // e.g. "R•••• S•••••"
+  emailMasked: string | null; // e.g. "r•••••@g•••••.com"
   whatsappMasked: string | null; // e.g. "98xxxxxx12"
   durationSec: number | null;
   isDemo: boolean;
@@ -296,8 +300,10 @@ export interface ResponseDetail {
   flags: QualityFlag[];
   answers: AnswerItem[];
   buyTest: { watchId: string; watchName: string; newPrice: number; usedPrice: number; answer: string }[];
+  contactName: string | null; // masked unless reveal=1
+  contactEmail: string | null; // masked unless reveal=1
   whatsapp: string | null; // masked unless reveal=1
-  whatsappRevealed: boolean;
+  whatsappRevealed: boolean; // true when all three contact fields above are unmasked
   consent: boolean;
   consentAt: string | null;
 }

@@ -43,7 +43,9 @@
    *  slider   stops[] index          text    short free text
    *  offer    yes / not at price / never, with follow-up slider when "low"
    *  pricetest  one row per watch: yes / maybe / no
-   *  phone    optional WhatsApp number + consent
+   *  phone    optional WhatsApp number + the consent box for all contact details
+ * A text question may set format: 'email' (checked as an email address),
+ * plus inputType / inputMode / autocomplete / placeholder for the input.
    * showIf(answers) hides a question or a whole step when it returns false.
    */
   var STEPS = [
@@ -63,7 +65,7 @@
           options: ['None', '1', '2–3', '4 or more'] },
         { id: 'brand', type: 'single', label: 'Brand of your most valuable watch', required: true,
           options: BRANDS, showIf: function (a) { return a.owned_count && a.owned_count !== 'None'; } },
-        { id: 'brand_other', type: 'text', label: 'Which brand?', required: false, maxLength: 40,
+        { id: 'brand_other', type: 'text', label: 'Which brand?', required: false, maxLength: 40, placeholder: 'Type the brand',
           showIf: function (a) { return a.brand === 'Other' && a.owned_count !== 'None'; } },
         { id: 'paid', type: 'slider', label: 'Roughly what did it cost?', required: true, stops: PAID_STOPS,
           format: 'rupees', lastStopSuffix: '+', defaultIndex: 3,
@@ -132,11 +134,15 @@
       ]
     },
     {
-      id: 'contact', title: 'Stay in touch', intro: 'Optional. Leave a WhatsApp number for early access. No spam.',
+      id: 'contact', title: 'Your contact details', intro: 'Optional. Tell us who you are and how to reach you for early access. No spam.',
       questions: [
         { id: 'interest', type: 'single', label: 'Early access as a', required: false,
           options: ['Buyer', 'Seller', 'Both', 'Just curious'] },
-        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number (optional)', required: false }
+        { id: 'contact_name', type: 'text', label: 'Your name', required: false, maxLength: 80,
+          autocomplete: 'name', placeholder: 'Full name' },
+        { id: 'contact_email', type: 'text', format: 'email', label: 'Email ID', required: false, maxLength: 254,
+          inputType: 'email', inputMode: 'email', autocomplete: 'email', placeholder: 'name@example.com' },
+        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number', required: false }
       ]
     }
   ];
@@ -225,14 +231,36 @@
     return String(v);
   }
 
-  /** Validate a single question's answer. Returns error string or null. */
-  function validate(q, value) {
+  // Same rule as the server (lib/schema.ts): something@something.tld, no spaces.
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+  /** Trimmed text, cut to max characters. '' when empty. */
+  function cleanText(v, max) {
+    return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  }
+
+  /**
+   * Validate a single question's answer. Returns error string or null.
+   * answers (optional): all answers so far. The phone question holds the one
+   * consent box, so with answers it also asks for consent when a name or an
+   * email was given without a number.
+   */
+  function validate(q, value, answers) {
     var empty = value == null || value === '' || (Array.isArray(value) && value.length === 0) ||
       (q.type === 'pricetest' && (!value || Object.keys(value).length < SURVEY_CONFIG.buyWatches.length));
     if (q.type === 'phone') {
-      if (!value || !value.number) return null;
-      if (!/^[6-9]\d{9}$/.test(value.number)) return 'Enter a 10-digit Indian mobile number starting 6–9.';
-      if (!value.consent) return 'Please tick the consent box, or clear the number.';
+      var number = value && value.number;
+      var others = !!(answers && (cleanText(answers.contact_name, 80) || cleanText(answers.contact_email, 254)));
+      if (number && !/^[6-9]\d{9}$/.test(number)) return 'Enter a 10-digit Indian mobile number starting 6–9.';
+      if ((number || others) && !(value && value.consent)) {
+        return others ? 'Please tick the consent box, or clear your contact details.'
+          : 'Please tick the consent box, or clear the number.';
+      }
+      return null;
+    }
+    if (q.type === 'text' && q.format === 'email') {
+      var email = cleanText(value, 254);
+      if (email && !EMAIL_RE.test(email)) return 'Enter a valid email address, like name@example.com.';
       return null;
     }
     if (q.required && empty) return q.type === 'pricetest' ? 'Answer each watch to continue.' : 'Please choose an answer.';
@@ -298,6 +326,12 @@
     var a = session.answers;
     var offer = sellOffer(session);
     var rows = buyRows(session);
+    // Contact details are personal data: they are sent only with the consent box ticked.
+    var agreed = !!(a.whatsapp && a.whatsapp.consent);
+    var number = agreed && a.whatsapp.number ? a.whatsapp.number : null;
+    var contactName = agreed ? (cleanText(a.contact_name, 80) || null) : null;
+    var contactEmail = agreed ? (cleanText(a.contact_email, 254).toLowerCase() || null) : null;
+    var hasContact = !!(number || contactName || contactEmail);
     return {
       id: session.id,
       survey_version: session.surveyVersion,
@@ -333,9 +367,11 @@
       convince: a.convince || [],
       channel: a.channel || null,
       interest: a.interest || null,
-      whatsapp: a.whatsapp && a.whatsapp.number && a.whatsapp.consent ? a.whatsapp.number : null,
-      consent: !!(a.whatsapp && a.whatsapp.consent && a.whatsapp.number),
-      consent_at: a.whatsapp && a.whatsapp.consent && a.whatsapp.number ? (session.consentAt || new Date().toISOString()) : null,
+      contact_name: contactName,
+      contact_email: contactEmail,
+      whatsapp: number,
+      consent: hasContact,
+      consent_at: hasContact ? (session.consentAt || new Date().toISOString()) : null,
       user_agent: (global.navigator && global.navigator.userAgent || '').slice(0, 200),
       hp: session.honeypot || '' // bot trap; must be empty
     };

@@ -57,9 +57,9 @@ export function LeadsPage() {
                     <TH>Name</TH>
                     <TH>Email</TH>
                     <TH>WhatsApp</TH>
-                    <TH>
-                      <span className="sr-only">Reveal contact details</span>
-                    </TH>
+                    {/* No visually-hidden text here: an absolutely positioned span inside the sideways
+                        scroller made the whole page wider than a phone screen. */}
+                    <TH aria-label="Reveal contact details" />
                     <TH>Consent time</TH>
                     <TH>City</TH>
                     <TH>Budget</TH>

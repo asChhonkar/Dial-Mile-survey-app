@@ -5,7 +5,7 @@
  * and buildPayload as the browser. Never duplicate question text elsewhere.
  */
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join } from "node:path";
 import vm from "node:vm";
 
 export type QuestionType = "single" | "multi" | "slider" | "text" | "offer" | "pricetest" | "phone";
@@ -99,8 +99,13 @@ export interface LoadOptions {
 
 /** Fresh, isolated instance of window.WatchSurvey (no caching: options differ per call). */
 export function loadWatchSurvey(opts: LoadOptions = {}): WatchSurveyApi {
-  const file = opts.path ?? resolve(process.cwd(), "public", "shared", "survey-data.js");
-  const code = readFileSync(file, "utf8");
+  // Default path is statically scoped (public/shared) so Turbopack's file tracing
+  // doesn't pull the whole project into the server bundle; a custom path (tests
+  // only) is opted out of tracing.
+  const file = opts.path ?? join(process.cwd(), "public", "shared", "survey-data.js");
+  const code = opts.path
+    ? readFileSync(/*turbopackIgnore: true*/ opts.path, "utf8")
+    : readFileSync(join(process.cwd(), "public", "shared", "survey-data.js"), "utf8");
   const fakeWindow: Record<string, unknown> = {
     innerWidth: opts.innerWidth ?? 390,
     location: { search: opts.search ?? "", hash: "" },

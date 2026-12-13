@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * Dashboard design tokens: dark "AI command centre" (LOCAL-BUILD-PLAN.md §8.2).
+ * Token NAMES are a contract shared by every dashboard component; values may be
+ * tuned (e.g. after the dataviz palette validator) but names must stay.
+ * The survey itself is public/survey.html and does not use this file.
+ */
+@theme {
+  --color-ink-950: #0a0b0f; /* page background */
+  --color-ink-900: #0f1117; /* raised surfaces */
+  --color-ink-800: #161922; /* inputs, hover */
+  --color-ink-700: #222632;
+  --color-line: rgb(255 255 255 / 0.08); /* 1px hairlines */
+  --color-line-strong: rgb(255 255 255 / 0.16);
+  --color-fg: #e6e8ee; /* primary text */
+  --color-muted: #9aa3b2; /* secondary text (≥4.5:1 on ink-950) */
+  --color-gold: #d4af37; /* warm accent */
+  --color-cyan: #22d3ee; /* cool accent */
+  --color-yes: #34d399; /* semantic: Yes / good */
+  --color-maybe: #fbbf24; /* semantic: Maybe / warning */
+  --color-no: #f87171; /* semantic: No / error */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /*
+   * Chart MARK colours (fills/strokes only, never text). The accent/semantic
+   * tokens above are text-bright (OKLCH L 0.71–0.84) and fail the dataviz
+   * lightness band for marks on dark, so marks use these stepped-down twins.
+   * Validated with the dataviz validator against the card surface #111217:
+   *   categorical viz-1..3 (--pairs all): ALL PASS, worst CVD ΔE 10.9, normal ΔE 18.3
+   *   outcome yes/maybe/no (adjacent):     ALL PASS, worst CVD ΔE 8.4,  normal ΔE 17.9
+   * Mirrored in components/dashboard/charts/chart-theme.ts (Recharts needs hex).
+   */
+  --color-viz-1: #14b0cc; /* cyan: primary series */
+  --color-viz-2: #b8962e; /* gold: second series */
+  --color-viz-3: #8b7cf6; /* violet: third series */
+  --color-viz-yes: #10b981;
+  --color-viz-maybe: #c4960b;
+  --color-viz-no: #e5484d;
+  --color-grid: rgb(255 255 255 / 0.06);
+
+  --animate-dash-pulse: dash-pulse 1.6s ease-in-out infinite;
+  --animate-dash-fade: dash-fade 180ms ease-out both;
+  --animate-dash-rise: dash-rise 260ms ease-out both;
+  --animate-sheet-in: sheet-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-dash-spin: dash-spin 0.9s linear infinite;
+
+  @keyframes dash-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @keyframes dash-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes dash-rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes dash-spin {
+    to {
+      transform: rotate(360deg);
+    }
   }
 }
 
+/* Near-black page with a subtle radial glow (gold top-left, cyan top-right). Fixed layer, no repaint on scroll. */
+@utility dash-glow {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 36rem at 12% -10%, rgb(212 175 55 / 0.07), transparent 60%),
+      radial-gradient(56rem 40rem at 95% -5%, rgb(34 211 238 / 0.06), transparent 60%);
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-ink-950);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+}
+
+/* Glassy card: low-opacity fill, hairline border, soft blur. */
+@utility glass {
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Tabular numerals for KPIs and tables. */
+@utility num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

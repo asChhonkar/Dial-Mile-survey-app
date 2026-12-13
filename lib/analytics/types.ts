@@ -85,6 +85,12 @@ export interface SurveyMeta {
   sellPctArms: number[];
   buyPctArms: number[];
   buyWatches: { id: string; name: string; newPrice: number }[];
+  /**
+   * ADDITIVE (4a): budget values for which the brands_wanted question is shown
+   * (evaluated from its showIf). Base for the brandsWanted distribution.
+   * When absent, the base falls back to respondents who answered.
+   */
+  brandsWantedBudgets?: string[];
 }
 
 // ---------------- Summary (GET /api/dashboard/summary) ----------------

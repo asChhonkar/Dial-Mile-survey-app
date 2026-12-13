@@ -70,7 +70,7 @@ function Row({ r, onOpen }: { r: ResponseListRow; onOpen: (id: string) => void }
           onOpen(r.id);
         }
       }}
-      className="cursor-pointer transition-colors hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan"
+      className="cursor-pointer transition-colors hover:bg-tint/[0.04] focus-visible:bg-tint/[0.06] light:hover:bg-tint/[0.05] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan"
     >
       <TD className="num text-xs text-fg">{fmtDateTime(r.receivedAt)}</TD>
       <TD className="text-fg">{r.src}</TD>

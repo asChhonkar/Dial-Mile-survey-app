@@ -1,26 +1,31 @@
 /**
- * Chart mark colours. Mirrors the --color-viz-* tokens in app/globals.css
- * (validated with the dataviz palette validator on the dark card surface).
- * Recharts and the SVG dials paint SVG attributes, so they get hex values here.
+ * Chart mark colours. Each entry points at a --color-viz-* / text token in
+ * app/globals.css (validated with the dataviz palette validator on the dark AND
+ * the light card surface), so SVG fills and strokes follow the active theme
+ * (<html data-theme>) with no re-render: var() resolves in SVG presentation
+ * attributes and in inline styles alike.
  * Rule: marks use these; text always uses text tokens (fg / muted).
  * Chronograph redesign: gold is the primary series, cyan the second.
  */
 export const VIZ = {
-  s1: "#b8962e", // gold: primary / single series (dial arcs, hands, tracks)
-  s2: "#14b0cc", // cyan: second series, owners-only and pace markers
-  s3: "#8b7cf6", // violet: third series
-  yes: "#10b981",
-  maybe: "#c4960b",
-  no: "#e5484d",
-  surface: "#111217", // card surface (glass over ink-950): used for the 2px gaps/rings
-  grid: "rgba(255,255,255,0.07)",
-  axis: "rgba(255,255,255,0.16)",
+  s1: "var(--color-viz-1)", // gold: primary / single series (dial arcs, hands, tracks)
+  s2: "var(--color-viz-2)", // cyan: second series, owners-only and pace markers
+  s2Wash: "var(--color-viz-2-wash)", // faint cyan column behind a solid mark (per-day "started")
+  s3: "var(--color-viz-3)", // violet: third series
+  yes: "var(--color-viz-yes)",
+  maybe: "var(--color-viz-maybe)",
+  no: "var(--color-viz-no)",
+  surface: "var(--color-viz-surface)", // card surface: used for the 2px gaps/rings
+  grid: "var(--color-grid)",
+  axis: "var(--color-viz-axis)",
   /** Dial furniture: minute-track ticks (minor / major) and the empty dial ring. */
-  tickMinor: "rgba(255,255,255,0.10)",
-  tickMajor: "rgba(255,255,255,0.24)",
-  track: "rgba(255,255,255,0.06)",
-  tick: "#9aa3b2", // = --color-muted
-  fg: "#e6e8ee", // = --color-fg
+  tickMinor: "var(--color-viz-tick-minor)",
+  tickMajor: "var(--color-viz-tick-major)",
+  track: "var(--color-viz-track)",
+  /** Hover band behind a Recharts bar. */
+  cursor: "var(--color-viz-cursor)",
+  tick: "var(--color-muted)",
+  fg: "var(--color-fg)",
 } as const;
 
 export const TICK_STYLE = { fill: VIZ.tick, fontSize: 11 } as const;

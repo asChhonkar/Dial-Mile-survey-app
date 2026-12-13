@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             className={cn(
               "h-8 cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors duration-150 pointer-coarse:min-h-10",
               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan",
-              active ? "bg-white/[0.1] text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:text-fg",
+              active ? "bg-tint/[0.1] text-fg shadow-[inset_0_0_0_1px_var(--color-line-strong)]" : "text-muted hover:text-fg",
             )}
           >
             {o.label}

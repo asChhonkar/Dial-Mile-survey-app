@@ -33,7 +33,7 @@ export function ConfidenceBadge({ level }: { level: Confidence }) {
 
 function FindingCard({ f }: { f: AiFinding }) {
   return (
-    <li className="rounded-xl border border-line bg-white/[0.02] p-4">
+    <li className="rounded-xl border border-line bg-tint/[0.02] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="text-sm font-semibold text-fg">{f.title}</h4>
         <ConfidenceBadge level={f.confidence} />

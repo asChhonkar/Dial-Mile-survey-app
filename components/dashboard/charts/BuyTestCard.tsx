@@ -90,7 +90,7 @@ function WatchChart({ cells }: { cells: CellDatum[] }) {
         width={96}
         interval={0}
       />
-      <Tooltip content={CellTooltip} cursor={{ fill: "rgba(255,255,255,0.04)" }} isAnimationActive={false} />
+      <Tooltip content={CellTooltip} cursor={{ fill: VIZ.cursor }} isAnimationActive={false} />
       {/* 2px surface-coloured stroke = the surface gap between stacked segments. */}
       <Bar dataKey="yesShare" stackId="a" fill={VIZ.yes} stroke={VIZ.surface} strokeWidth={2} maxBarSize={20} isAnimationActive={false} />
       <Bar dataKey="maybeShare" stackId="a" fill={VIZ.maybe} stroke={VIZ.surface} strokeWidth={2} maxBarSize={20} isAnimationActive={false} />

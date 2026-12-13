@@ -12,9 +12,9 @@ const base =
 
 const variants: Record<Variant, string> = {
   primary: "bg-gold text-ink-950 hover:bg-gold/90",
-  secondary: "bg-white/[0.06] text-fg border border-line hover:bg-white/[0.1] hover:border-line-strong",
-  outline: "border border-line-strong text-fg hover:bg-white/[0.06]",
-  ghost: "text-muted hover:text-fg hover:bg-white/[0.06]",
+  secondary: "bg-tint/[0.06] text-fg border border-line hover:bg-tint/[0.1] hover:border-line-strong",
+  outline: "border border-line-strong text-fg hover:bg-tint/[0.06]",
+  ghost: "text-muted hover:text-fg hover:bg-tint/[0.06]",
 };
 
 const sizes: Record<Size, string> = {

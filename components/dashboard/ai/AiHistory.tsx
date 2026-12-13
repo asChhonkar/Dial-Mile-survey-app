@@ -149,7 +149,7 @@ export function AiHistory() {
                     <tr
                       key={r.id}
                       onClick={() => select(r.id)}
-                      className={`cursor-pointer border-b border-line last:border-b-0 transition-colors hover:bg-white/[0.03] ${isSel ? "bg-cyan/[0.06]" : ""}`}
+                      className={`cursor-pointer border-b border-line last:border-b-0 transition-colors hover:bg-tint/[0.03] light:hover:bg-tint/[0.05] ${isSel ? "bg-cyan/[0.06]" : ""}`}
                     >
                       <td className="px-5 py-2.5">
                         <button

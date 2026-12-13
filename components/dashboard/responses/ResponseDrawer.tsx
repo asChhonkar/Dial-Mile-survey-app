@@ -76,7 +76,7 @@ function DetailBody({ d }: { d: ResponseDetail }) {
         </div>
       </dl>
 
-      <section aria-labelledby="drawer-contact" className="rounded-xl border border-line bg-white/[0.02] p-3">
+      <section aria-labelledby="drawer-contact" className="rounded-xl border border-line bg-tint/[0.02] p-3">
         <h3 id="drawer-contact" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
           WhatsApp
         </h3>
@@ -119,7 +119,7 @@ function DetailBody({ d }: { d: ResponseDetail }) {
           </h3>
           <div className="overflow-x-auto rounded-xl border border-line">
             <table className="w-full text-left text-sm">
-              <thead className="bg-white/[0.03] text-xs text-muted">
+              <thead className="bg-tint/[0.03] text-xs text-muted">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">
                     Watch

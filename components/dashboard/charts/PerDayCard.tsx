@@ -67,7 +67,7 @@ function LegendRow({ totals, partial }: { totals: string | null; partial: string
         Completed
       </li>
       <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="relative h-3 w-3" style={{ background: "rgba(20,176,204,0.16)" }}>
+        <span aria-hidden="true" className="relative h-3 w-3" style={{ background: VIZ.s2Wash }}>
           <span className="absolute inset-x-0 top-0 h-0.5" style={{ background: VIZ.s2 }} />
         </span>
         Started
@@ -208,8 +208,7 @@ function DayColumns({ data, today }: { data: DayPoint[]; today: string }) {
                         y={sTop}
                         width={outer}
                         height={base - sTop}
-                        fill={open ? `url(#${hatchStarted})` : VIZ.s2}
-                        opacity={open ? 1 : 0.16}
+                        fill={open ? `url(#${hatchStarted})` : VIZ.s2Wash}
                       />
                       <line
                         x1={cx(i) - outer / 2}

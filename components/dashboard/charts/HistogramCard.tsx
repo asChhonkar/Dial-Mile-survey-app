@@ -76,7 +76,7 @@ export function HistogramCard({ title, subtitle, pick, baseLabel, tickLabel, pla
         <YAxis allowDecimals={false} tick={TICK_STYLE} tickLine={false} axisLine={false} width={44} />
         <Tooltip
           content={(p: TooltipContentProps) => <HistTooltip {...p} base={base} baseLabel={baseLabel} />}
-          cursor={{ fill: "rgba(255,255,255,0.04)" }} isAnimationActive={false} />
+          cursor={{ fill: VIZ.cursor }} isAnimationActive={false} />
         <Bar dataKey="n" fill={VIZ.s1} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false} />
       </BarChart>
     </ChartCard>

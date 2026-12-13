@@ -8,5 +8,5 @@ export function dashboardMode(): "preview" | "local" {
 /** Browser-tab title for a dashboard page; says which mode the dashboard is in. */
 export function dashboardTitle(page?: string): string {
   const mode = dashboardMode();
-  return page ? `${page} · Mile & Dial survey dashboard (${mode})` : `Mile & Dial · Survey dashboard (${mode})`;
+  return page ? `${page} · Dial&Mile survey dashboard (${mode})` : `Dial&Mile · Survey dashboard (${mode})`;
 }

@@ -1,6 +1,6 @@
 # Build report: local survey app + dashboard
 
-Built on 13 Dec 2026 from `../LOCAL-BUILD-PLAN.md`. Everything runs on this computer only. Nothing was deployed or pushed, no cloud account was created, and the live Claude API was never called.
+Built on 13 Dec 2026 from `../Docs/LOCAL-BUILD-PLAN.md`. Everything runs on this computer only. Nothing was deployed or pushed, no cloud account was created, and the live Claude API was never called.
 
 **Labels** (the same as in the other project files):
 - **Tested:** I ran it here and saw the result.

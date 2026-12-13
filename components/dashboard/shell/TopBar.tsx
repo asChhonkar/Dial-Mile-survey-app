@@ -9,6 +9,7 @@ import { fmtDateTimeFull, fmtInt, timeAgo } from "@/lib/dashboard/format";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS, isActive } from "./nav";
 import { FilterBar } from "./FilterBar";
+import { ThemeToggle } from "./ThemeToggle";
 
 function Freshness() {
   const { summary, refresh } = useDashboard();
@@ -52,7 +53,7 @@ function DemoBanner() {
       <TriangleAlert className="mt-px size-4 shrink-0 sm:mt-0" aria-hidden="true" />
       <span>
         Includes <span className="num font-semibold">{fmtInt(n)}</span> demo responses{hidden ? " (hidden by the Demo filter)" : ""} ·{" "}
-        <code className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[11px] text-fg">npm run unseed</code> to remove
+        <code className="rounded bg-black/30 px-1.5 py-0.5 light:bg-tint/[0.08] font-mono text-[11px] text-fg">npm run unseed</code> to remove
       </span>
     </div>
   );
@@ -64,12 +65,16 @@ export function TopBar() {
 
   return (
     <header className="space-y-4 border-b border-line pb-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
+      {/* Phones: title + theme switch on the first row (switch stays top-right), freshness below. Wider: one row. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="min-w-0 flex-1">
           <h1 className="text-xl font-semibold tracking-tight text-fg">{page.label}</h1>
           <p className="text-xs text-muted">{page.description}</p>
         </div>
-        <Freshness />
+        <ThemeToggle className="sm:order-last" />
+        <div className="flex basis-full sm:basis-auto">
+          <Freshness />
+        </div>
       </div>
       <FilterBar />
       <DemoBanner />

@@ -25,7 +25,7 @@ function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: string 
 }
 
 const dateInput =
-  "h-9 rounded-lg border border-line bg-ink-800 px-2.5 text-sm text-fg [color-scheme:dark] hover:border-line-strong " +
+  "h-9 rounded-lg border border-line bg-ink-800 px-2.5 text-sm text-fg [color-scheme:dark] light:[color-scheme:light] hover:border-line-strong " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan pointer-coarse:min-h-11 w-[9.5rem]";
 
 /** One filter row above everything it scopes. All state lives in the URL. */

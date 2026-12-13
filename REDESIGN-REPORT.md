@@ -1,6 +1,6 @@
 # Dashboard redesign report: "Chronograph" (Direction A)
 
-Done on 13 Dec 2026 from `../DASHBOARD-REDESIGN-BRIEF.md`. The founder chose Direction A from the three mock-ups in `../dashboard-redesign-directions.html`. Everything ran locally. Nothing was pushed or deployed.
+Done on 13 Dec 2026 from `../Docs/DASHBOARD-REDESIGN-BRIEF.md`. The founder chose Direction A from the three mock-ups in `../dashboard-redesign-directions.html`. Everything ran locally. Nothing was pushed or deployed.
 
 **Labels:**
 - **Tested:** I ran it here and saw the result.
@@ -156,4 +156,29 @@ The founder chose the name **Mile & Dial** with the tagline **"New wrist. New mi
 - **One derived variant.** The supplied logo is cream on navy. For the form's light masthead, the same letterforms are shown in the logo's own navy, with the cyan mark kept. The footer and the dashboard use the supplied colours with the navy background made transparent. No new artwork was drawn.
 - **Checks.** Form and dashboard at 1440 and 390 px in Chromium, Firefox and WebKit: all 14 logo images load, no horizontal overflow, no failed requests, no console messages apart from the Firefox warning in §5.3. The standalone master still works (Begin → step 1 → pick an option, no network calls). No rows were written to the database. 221/221 tests pass (4 new in `tests/unit/brand.test.ts`), plus typecheck, lint and build.
 - **Screenshots:** `screenshots/brand-{form,dash}-chromium-{1440,390}-{top,bottom}.png`.
-- **Not done:** the other four survey designs (A, B, D, E) still carry the old neutral look. No trademark or domain check has been run for "Mile & Dial" (see `../HANDOFF.md` §6).
+- **Not done:** the other four survey designs (A, B, D, E) still carry the old neutral look. No trademark or domain check has been run for "Mile & Dial" (see `../Docs/HANDOFF.md` §6).
+
+## 7. Dial&Mile, a second survey design, and light/dark (added 13 Dec 2026)
+
+Sections 1 to 6 describe the app as it was earlier on 13 Dec 2026, when the brand was "Mile & Dial". This section describes what replaced it later the same day.
+
+- **Name.** The product is **Dial&Mile** (the founder's decision, with a new logo). Every title, label and image name in the form and the dashboard uses it. The tagline is unchanged: "New wrist. New miles."
+- **Logo.** `scripts/build-brand.mjs` builds four images from the supplied artwork (`../survey-designs/brand/source/dial-mile-original.png`), used exactly as supplied:
+  - the wordmark in blue (`#1B4FD6`), shown top-left on light backgrounds;
+  - the wordmark in a lighter blue (`#7AB0FF`), shown top-left on dark backgrounds;
+  - the cream logo with its tagline, shown in the footer on a navy panel (`#06182C`) in both themes;
+  - the tab icon.
+
+  The two blues are Claude's choice; the founder asked only for "blue".
+- **Footer.** The VyaptIX logo image is gone. The text "A product of VyaptIX Technologies" stays.
+- **Two survey designs.** `/` serves the Editorial design (Design C). `/?design=b` serves the Lumen design (Design B), which is now branded and published as `public/survey-lumen.html`. Each has a switch to the other in its top-right corner. The tracked source (`?src=`) is kept when switching. Each response records its design. **Limit:** switching reloads the page, so answers given so far are lost.
+- **Light and dark.** Both survey designs and the dashboard have a toggle in the top-right corner. One choice is shared by all three, saved in the browser as `dm-theme`. With nothing saved, Editorial starts light, and Lumen and the dashboard start dark.
+- **Dashboard light theme.** The colour tokens in `app/globals.css` are overridden under `html[data-theme="light"]`; chart colours read the tokens, so charts follow the theme.
+- **Checks (Tested, local production build, Chromium):**
+  - typecheck, lint, 276 tests and the build pass;
+  - `/`, `/?design=c` and an unknown value serve Editorial; `/?design=b` and `/?design=B` serve Lumen;
+  - switching design keeps `src`; the theme chosen on one page is the theme on the other two;
+  - both designs in both themes at 1440 and 390 px: intro, inner steps, last step and thank-you screen, with no console errors and no sideways scroll;
+  - all six dashboard pages in both themes at 1440 and 390 px, with the preview banner, no console errors and no sideways scroll;
+  - one real submission through Lumen at 390 px saved a row with `design = 'B'` and no WhatsApp number; the row was then deleted.
+- **Not tested:** Firefox, Safari and a real phone for the new themes; the browser's own date picker and share sheet. The screenshots in `screenshots/` are from before this change and show the old name.

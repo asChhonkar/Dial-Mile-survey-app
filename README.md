@@ -1,11 +1,12 @@
-# Watch survey: local app
+# Dial&Mile watch survey
 
-Survey (Design C) + local Supabase + APIs + dark analytics dashboard with an AI summary.
-Runs **on this computer only**. The dashboard has **no login**: it returns 404 in any production build, and in dev
-it answers only requests to `localhost` / `127.0.0.1` (the dev server listens on 127.0.0.1, so phones and laptops on the
-same Wi-Fi can't reach it; cross-site POSTs are refused).
+The Dial&Mile survey (two designs, light and dark) + Supabase + APIs + an analytics dashboard with an AI summary.
 
-Built from `../LOCAL-BUILD-PLAN.md`. Full build evidence: `BUILD-REPORT.md`.
+The dashboard has **no login**. It returns 404 in any production build unless the partner-preview switch
+`DASHBOARD_PREVIEW_OPEN=1` is set (see "Where things live"). In dev it answers only requests to `localhost` / `127.0.0.1`
+(the dev server listens on 127.0.0.1, so phones and laptops on the same Wi-Fi can't reach it; cross-site POSTs are refused).
+
+Built from `../Docs/LOCAL-BUILD-PLAN.md`. Full build evidence: `BUILD-REPORT.md`.
 
 ## Daily commands
 
@@ -13,7 +14,8 @@ Built from `../LOCAL-BUILD-PLAN.md`. Full build evidence: `BUILD-REPORT.md`.
 cd survey-app
 npm run db:start        # start the local database (Docker Desktop must be running)
 npm run dev             # start the app
-# Survey:     http://localhost:3000/?src=test
+# Survey:     http://localhost:3000/?src=test            (Editorial design)
+#             http://localhost:3000/?src=test&design=b   (Lumen design)
 # Dashboard:  http://localhost:3000/dashboard
 # DB browser: http://localhost:54323  (Supabase Studio; check the port with `npx supabase status`)
 npm run seed / unseed   # add / remove demo data
@@ -51,8 +53,10 @@ switch to the `ant auth login` sign-in, which bills that Console organisation.
 
 ## Where things live
 
-- `public/survey.html`, `public/shared/survey-data.js`: **generated** by `npm run sync:survey`, and **committed**. Edit the masters in `../survey-designs/` instead, then run `npm run sync:survey` and commit the result. The masters sit outside this repository, so a fresh clone or Vercel builds from the committed copies.
-- `public/brand/`: **generated and committed** copies of the Mile & Dial and VyaptIX logos. The originals are in `../survey-designs/brand/source/`. The dashboard's name, tagline and footer credit are in `components/dashboard/shell/Brand.tsx`.
+- `public/survey.html` (Editorial, Design C), `public/survey-lumen.html` (Lumen, Design B), `public/shared/survey-data.js`: **generated** by `npm run sync:survey`, and **committed**. Edit the masters in `../survey-designs/` instead, then run `npm run sync:survey` and commit the result. The masters sit outside this repository, so a fresh clone or Vercel builds from the committed copies.
+- **Two survey designs.** `/` serves the Editorial design and `/?design=b` serves the Lumen design (the rule is in `next.config.ts`). Each page has a switch to the other in its top-right corner, and each saved response records its design (`C` or `B`). Switching design reloads the page, so answers given so far are lost.
+- **Light and dark.** The survey pages and the dashboard share one choice, saved in the browser under `dm-theme`. With nothing saved, the Editorial design starts light, and the Lumen design and the dashboard start dark. `?theme=light` or `?theme=dark` in the address sets and saves it.
+- `public/brand/`: **generated and committed** copies of the Dial&Mile logo. The original is `../survey-designs/brand/source/dial-mile-original.png`. The dashboard's name, tagline and footer credit are in `components/dashboard/shell/Brand.tsx`.
 - `supabase/migrations/`: the schema. The same files can be pushed to a cloud Supabase project later (`supabase link` + `supabase db push --remote`; without `--remote` this CLI version pushes to the local database).
 - `proxy.ts` + `lib/local-only.ts` + `lib/loopback.ts`: the dashboard guard (404 in production; localhost-only and no cross-site writes in dev). **Replace with real auth before real users see the form.**
 - `DASHBOARD_PREVIEW_OPEN=1`: the partner-preview switch. Only the exact value `1` turns it on. While it is on, the dashboard is open, with no login, to anyone who has the address, and every page shows a "Preview mode" banner. Use it only while the database holds demo and test data. Off or missing means the 404 behaviour above.

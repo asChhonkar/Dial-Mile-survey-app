@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 type Tone = "neutral" | "gold" | "cyan" | "yes" | "maybe" | "no";
 
 const tones: Record<Tone, string> = {
-  neutral: "border-line-strong bg-white/[0.04] text-muted",
+  neutral: "border-line-strong bg-tint/[0.04] text-muted",
   gold: "border-gold/35 bg-gold/10 text-gold",
   cyan: "border-cyan/35 bg-cyan/10 text-cyan",
   yes: "border-yes/35 bg-yes/10 text-yes",

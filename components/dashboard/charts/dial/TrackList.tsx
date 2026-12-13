@@ -67,7 +67,7 @@ function Track({ seg, scale }: { seg: TrackSegment; scale: NiceScale }) {
         style={{ ...ticks(scale, seg.color, seg.color), clipPath: `inset(0 ${100 - pct}% 0 0)` }}
       />
       {/* Baseline fill with a 4px rounded data end, plus the "hand" marking the exact value */}
-      <div className="absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-white/[0.05]" />
+      <div className="absolute bottom-0 left-0 h-[3px] w-full rounded-full bg-tint/[0.05] light:bg-tint/[0.08]" />
       {pct > 0 ? (
         <>
           <div className="absolute bottom-0 left-0 h-[3px] rounded-r-[4px]" style={{ width: `${pct}%`, background: seg.color }} />

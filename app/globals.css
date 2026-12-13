@@ -1,12 +1,23 @@
 @import "tailwindcss";
 
 /*
+ * Light theme hook: `light:` utilities apply while <html data-theme="light">.
+ * The attribute is set before first paint by the inline script in app/layout.tsx
+ * (contract shared with the public survey: localStorage["dm-theme"], ?theme=light|dark).
+ */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/*
  * Dashboard design tokens: dark "AI command centre" (LOCAL-BUILD-PLAN.md §8.2).
  * Token NAMES are a contract shared by every dashboard component; values may be
  * tuned (e.g. after the dataviz palette validator) but names must stay.
+ * These are the DARK values (the dashboard default); the light values override
+ * the same names under html[data-theme="light"] further down.
+ * `static`: every token is emitted even when no utility class uses it, because the
+ * charts read them as var(--color-…) from SVG attributes (chart-theme.ts).
  * The survey itself is public/survey.html and does not use this file.
  */
-@theme {
+@theme static {
   --color-ink-950: #0a0b0f; /* page background */
   --color-ink-900: #0f1117; /* raised surfaces */
   --color-ink-800: #161922; /* inputs, hover */
@@ -20,6 +31,10 @@
   --color-yes: #34d399; /* semantic: Yes / good */
   --color-maybe: #fbbf24; /* semantic: Maybe / warning */
   --color-no: #f87171; /* semantic: No / error */
+  /* Overlay ink for hover / selected / skeleton washes (bg-tint/[0.06]): white on dark, navy on light. */
+  --color-tint: #ffffff;
+  --color-card: rgb(255 255 255 / 0.03); /* .glass card fill */
+  --color-scrim: rgb(0 0 0 / 0.6); /* behind the drawer */
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -33,7 +48,9 @@
    *   outcome yes/maybe/no (adjacent):     ALL PASS, worst CVD ΔE 8.4,  normal ΔE 17.9
    * Chronograph redesign (13 Dec 2026): gold is now the primary series and cyan the
    * second (same three hexes, new order; re-validated --pairs all: ALL PASS).
-   * Mirrored in components/dashboard/charts/chart-theme.ts (Recharts needs hex).
+   * Light-theme values (below) were validated the same way against #ffffff.
+   * components/dashboard/charts/chart-theme.ts points at these with var(), so the
+   * charts follow the theme without re-rendering.
    */
   --color-viz-1: #b8962e; /* gold: primary series (dial hands, arcs, tracks) */
   --color-viz-2: #14b0cc; /* cyan: second series, owners-only / pace markers */
@@ -41,7 +58,15 @@
   --color-viz-yes: #10b981;
   --color-viz-maybe: #c4960b;
   --color-viz-no: #e5484d;
-  --color-grid: rgb(255 255 255 / 0.06);
+  --color-grid: rgb(255 255 255 / 0.07);
+  /* Chart furniture (read by chart-theme.ts). */
+  --color-viz-surface: #111217; /* card surface: the 2px gaps / rings between marks */
+  --color-viz-axis: rgb(255 255 255 / 0.16);
+  --color-viz-tick-minor: rgb(255 255 255 / 0.1);
+  --color-viz-tick-major: rgb(255 255 255 / 0.24);
+  --color-viz-track: rgb(255 255 255 / 0.06); /* empty dial ring */
+  --color-viz-cursor: rgb(255 255 255 / 0.04); /* hover band behind a bar */
+  --color-viz-2-wash: rgb(20 176 204 / 0.16); /* viz-2 as a faint column (per-day "started") */
 
   --animate-dash-pulse: dash-pulse 1.6s ease-in-out infinite;
   --animate-dash-fade: dash-fade 180ms ease-out both;
@@ -99,7 +124,56 @@
   }
 }
 
-/* Near-black page with a subtle radial glow (gold top-left, cyan top-right). Fixed layer, no repaint on scroll. */
+/*
+ * Light theme: same token names, light values. Navy ink (#0b1b33) on a cool off-white
+ * page, white cards. Text tokens are >= 4.5:1 on the page, on cards and on their own
+ * 10% tint (badges, banners); the accents are darkened because the dark-theme gold and
+ * cyan are too pale on white.
+ * Chart marks, dataviz validator against #ffffff:
+ *   categorical viz-1..3 (--pairs all): ALL PASS, worst CVD ΔE 12.6, normal ΔE 19.5
+ *   outcome yes/maybe/no (adjacent):     ALL PASS, worst CVD ΔE 8.6,  normal ΔE 19.6
+ */
+html[data-theme="light"] {
+  color-scheme: light;
+
+  --color-ink-950: #f4f6fa;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #edf0f5;
+  --color-ink-700: #dde3ec;
+  --color-line: rgb(11 27 51 / 0.12);
+  --color-line-strong: rgb(11 27 51 / 0.24);
+  --color-fg: #0b1b33;
+  --color-muted: #4f5b70;
+  --color-gold: #7a6200;
+  --color-cyan: #0a6a85;
+  --color-yes: #06704f;
+  --color-maybe: #ad3f00;
+  --color-no: #b4123f;
+  --color-tint: #0b1b33;
+  --color-card: #ffffff;
+  --color-scrim: rgb(11 27 51 / 0.45);
+
+  --color-viz-1: #a67c1a;
+  --color-viz-2: #0e8fb0;
+  --color-viz-3: #7c5cf0;
+  --color-viz-yes: #078f63;
+  --color-viz-maybe: #c08a00;
+  --color-viz-no: #c2184b;
+  --color-grid: rgb(11 27 51 / 0.09);
+  --color-viz-surface: #ffffff;
+  --color-viz-axis: rgb(11 27 51 / 0.28);
+  --color-viz-tick-minor: rgb(11 27 51 / 0.18);
+  --color-viz-tick-major: rgb(11 27 51 / 0.36);
+  --color-viz-track: rgb(11 27 51 / 0.09);
+  --color-viz-cursor: rgb(11 27 51 / 0.05);
+  --color-viz-2-wash: rgb(14 143 176 / 0.22);
+
+  --dash-glow-a: rgb(37 84 214 / 0.07);
+  --dash-glow-b: rgb(14 143 176 / 0.07);
+  --dash-card-shadow: 0 1px 2px rgb(11 27 51 / 0.05), 0 4px 16px -6px rgb(11 27 51 / 0.08);
+}
+
+/* Page with a subtle radial glow (dark: gold top-left, cyan top-right; light: brand blue and cyan). Fixed layer, no repaint on scroll. */
 @utility dash-glow {
   position: relative;
   isolation: isolate;
@@ -110,8 +184,8 @@
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60rem 36rem at 12% -10%, rgb(212 175 55 / 0.07), transparent 60%),
-      radial-gradient(56rem 40rem at 95% -5%, rgb(34 211 238 / 0.06), transparent 60%);
+      radial-gradient(60rem 36rem at 12% -10%, var(--dash-glow-a, rgb(212 175 55 / 0.07)), transparent 60%),
+      radial-gradient(56rem 40rem at 95% -5%, var(--dash-glow-b, rgb(34 211 238 / 0.06)), transparent 60%);
   }
 }
 
@@ -125,9 +199,10 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Glassy card: low-opacity fill, hairline border, soft blur. */
+/* Glassy card: low-opacity fill, hairline border, soft blur (light theme: white card with a soft shadow). */
 @utility glass {
-  background: rgb(255 255 255 / 0.03);
+  background: var(--color-card);
+  box-shadow: var(--dash-card-shadow, none);
   border: 1px solid var(--color-line);
   border-radius: 1rem;
   backdrop-filter: blur(12px);

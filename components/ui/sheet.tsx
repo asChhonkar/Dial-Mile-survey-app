@@ -88,7 +88,7 @@ export function Sheet({ open, onOpenChange, title, description, children, classN
 
   return createPortal(
     <div className="fixed inset-0 z-50" onKeyDown={onKeyDown}>
-      <div aria-hidden="true" className="animate-dash-fade absolute inset-0 bg-black/60" onClick={() => onOpenChange(false)} />
+      <div aria-hidden="true" className="animate-dash-fade absolute inset-0 bg-scrim" onClick={() => onOpenChange(false)} />
       <div
         ref={panelRef}
         role="dialog"
@@ -96,7 +96,7 @@ export function Sheet({ open, onOpenChange, title, description, children, classN
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         className={cn(
-          "animate-sheet-in absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-line-strong bg-ink-900/95 shadow-2xl backdrop-blur-xl",
+          "animate-sheet-in absolute inset-y-0 right-0 flex w-full max-w-xl flex-col border-l border-line-strong bg-ink-900/95 shadow-2xl backdrop-blur-xl light:bg-ink-900",
           className,
         )}
       >
@@ -116,7 +116,7 @@ export function Sheet({ open, onOpenChange, title, description, children, classN
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label="Close (Esc)"
-            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-white/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-cyan pointer-coarse:size-11"
+            className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted hover:bg-tint/[0.06] hover:text-fg focus-visible:outline-2 focus-visible:outline-cyan pointer-coarse:size-11"
           >
             <X className="size-4" aria-hidden="true" />
           </button>

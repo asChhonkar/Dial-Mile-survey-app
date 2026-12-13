@@ -40,8 +40,8 @@ function NavLinks({ onNavigate, compact }: { onNavigate?: () => void; compact?: 
                 compact ? "h-11" : "h-10",
                 "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cyan",
                 active
-                  ? "bg-white/[0.07] font-medium text-fg shadow-[inset_2px_0_0_var(--color-gold)]"
-                  : "text-muted hover:bg-white/[0.04] hover:text-fg",
+                  ? "bg-tint/[0.07] font-medium text-fg shadow-[inset_2px_0_0_var(--color-gold)]"
+                  : "text-muted hover:bg-tint/[0.04] hover:text-fg",
               )}
             >
               <Icon aria-hidden="true" className={cn("size-4 shrink-0", active ? "text-gold" : "text-muted group-hover:text-fg")} />
@@ -92,7 +92,7 @@ export function MobileNav({ preview = false }: { preview?: boolean }) {
           aria-controls="mobile-nav"
           aria-label={open ? "Close menu" : "Open menu"}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-fg hover:bg-white/[0.06] focus-visible:outline-2 focus-visible:outline-cyan"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-fg hover:bg-tint/[0.06] focus-visible:outline-2 focus-visible:outline-cyan"
         >
           {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>

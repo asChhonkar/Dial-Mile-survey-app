@@ -64,7 +64,7 @@ export function LeadsPage() {
                 </THead>
                 <tbody>
                   {rows.map((r) => (
-                    <TR key={r.id} className="hover:bg-white/[0.03]">
+                    <TR key={r.id} className="hover:bg-tint/[0.03] light:hover:bg-tint/[0.05]">
                       <TD>
                         <PhoneCell
                           masked={r.whatsappMasked}

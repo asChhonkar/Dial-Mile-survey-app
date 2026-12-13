@@ -13,10 +13,15 @@ const nextConfig: NextConfig = {
     },
   },
 
-  // Serve the static survey (Design C) at "/" while the browser URL stays "/?src=...".
+  // Serve the static survey at "/" while the browser URL stays "/?src=...".
+  // "/?design=b" is the Lumen design (Design B); anything else is the Editorial design (Design C).
+  // Order matters: once the first rule rewrites the path, the second no longer matches "/".
   async rewrites() {
     return {
-      beforeFiles: [{ source: "/", destination: "/survey.html" }],
+      beforeFiles: [
+        { source: "/", has: [{ type: "query", key: "design", value: "(?:b|B)" }], destination: "/survey-lumen.html" },
+        { source: "/", destination: "/survey.html" },
+      ],
       afterFiles: [],
       fallback: [],
     };

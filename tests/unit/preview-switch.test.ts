@@ -14,7 +14,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-const LIVE = "https://mile-dial.example.app";
+const LIVE = "https://dial-mile.example.app";
 const OFF_VALUES = ["", "0", "true", "yes", "on", "01", " 1", "1 ", "2"];
 
 describe("DASHBOARD_PREVIEW_OPEN: only the exact value 1 turns it on", () => {
@@ -62,7 +62,7 @@ describe("dashboard APIs (lib/local-only.ts) in a production build", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("DASHBOARD_PREVIEW_OPEN", "1");
     const post = (headers: Record<string, string>) =>
-      new Request(`${LIVE}/api/dashboard/ai-summary`, { method: "POST", headers: { host: "mile-dial.example.app", ...headers } });
+      new Request(`${LIVE}/api/dashboard/ai-summary`, { method: "POST", headers: { host: "dial-mile.example.app", ...headers } });
     expect(localOnlyResponse(post({ origin: LIVE, "sec-fetch-site": "same-origin" }))).toBeNull();
     expect(localOnlyResponse(post({ origin: "https://evil.example" }))?.status).toBe(403);
     expect(localOnlyResponse(post({ origin: "https://evil.example", "sec-fetch-site": "cross-site" }))?.status).toBe(403);
@@ -121,7 +121,7 @@ describe("proxy.ts", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("DASHBOARD_PREVIEW_OPEN", "1");
     const post = (origin: string) =>
-      proxy(new NextRequest(`${LIVE}/api/dashboard/ai-summary`, { method: "POST", headers: { origin, host: "mile-dial.example.app" } }));
+      proxy(new NextRequest(`${LIVE}/api/dashboard/ai-summary`, { method: "POST", headers: { origin, host: "dial-mile.example.app" } }));
     expect(post("https://evil.example").status).toBe(403);
     expect(post(LIVE).headers.get("x-middleware-next")).toBe("1");
   });
@@ -134,7 +134,7 @@ describe("sync-survey without ../survey-designs (fresh clone, Vercel)", () => {
     dirs.push(app);
     mkdirSync(join(app, "public", "shared"), { recursive: true });
     mkdirSync(join(app, "public", "brand"), { recursive: true });
-    if (opts.html) writeFileSync(join(app, "public", "survey.html"), "<html></html>");
+    if (opts.html) for (const page of ["survey.html", "survey-lumen.html"]) writeFileSync(join(app, "public", page), "<html></html>");
     if (opts.data) writeFileSync(join(app, "public", "shared", "survey-data.js"), "// data");
     for (let i = 0; i < (opts.logos ?? 0); i++) writeFileSync(join(app, "public", "brand", `logo-${i}.png`), "png");
     return app;
@@ -157,7 +157,7 @@ describe("sync-survey without ../survey-designs (fresh clone, Vercel)", () => {
     expect(() => syncSurvey({ app, masters: join(app, "no-such-folder") })).toThrow(
       /committed copies are missing: public\/shared\/survey-data\.js, public\/brand\/\*\.png/,
     );
-    expect(() => checkCommittedCopies(makeApp({}))).toThrow(/public\/survey\.html/);
+    expect(() => checkCommittedCopies(makeApp({}))).toThrow(/public\/survey\.html, public\/survey-lumen\.html/);
   });
 });
 
@@ -166,10 +166,10 @@ describe("dashboard titles say which mode the dashboard is in", () => {
     const { dashboardMode, dashboardTitle } = await import("@/lib/dashboard/title");
     vi.stubEnv("DASHBOARD_PREVIEW_OPEN", undefined);
     expect(dashboardMode()).toBe("local");
-    expect(dashboardTitle()).toBe("Mile & Dial · Survey dashboard (local)");
-    expect(dashboardTitle("Leads")).toBe("Leads · Mile & Dial survey dashboard (local)");
+    expect(dashboardTitle()).toBe("Dial&Mile · Survey dashboard (local)");
+    expect(dashboardTitle("Leads")).toBe("Leads · Dial&Mile survey dashboard (local)");
     vi.stubEnv("DASHBOARD_PREVIEW_OPEN", "1");
     expect(dashboardMode()).toBe("preview");
-    expect(dashboardTitle("Leads")).toBe("Leads · Mile & Dial survey dashboard (preview)");
+    expect(dashboardTitle("Leads")).toBe("Leads · Dial&Mile survey dashboard (preview)");
   });
 });

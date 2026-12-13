@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Watch survey dashboard (local)",
-  description: "Local-only dashboard for the pre-owned watch market-research survey.",
+  title: "Mile & Dial · Survey dashboard (local)",
+  description: "Local-only dashboard for the Mile & Dial pre-owned watch survey.",
   robots: { index: false, follow: false },
 };
 

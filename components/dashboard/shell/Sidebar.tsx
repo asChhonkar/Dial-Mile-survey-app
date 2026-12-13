@@ -3,9 +3,10 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Watch, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { useDashboard } from "@/lib/dashboard/dashboard-context";
 import { cn } from "@/lib/utils";
+import { BrandLogo } from "./Brand";
 import { NAV_ITEMS, isActive } from "./nav";
 
 /** Arrow keys move between nav links (Tab still works as usual). */
@@ -53,26 +54,12 @@ function NavLinks({ onNavigate, compact }: { onNavigate?: () => void; compact?: 
   );
 }
 
-function Brand() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex size-8 items-center justify-center rounded-lg border border-gold/30 bg-gold/10">
-        <Watch className="size-4 text-gold" aria-hidden="true" />
-      </span>
-      <span className="leading-tight">
-        <span className="block text-sm font-semibold text-fg">Watch survey</span>
-        <span className="block text-[11px] text-muted">Local dashboard</span>
-      </span>
-    </div>
-  );
-}
-
 /** Desktop sidebar (> 768 px). */
 export function Sidebar() {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-ink-950/60 px-3 py-5 backdrop-blur min-[769px]:flex">
       <div className="px-2">
-        <Brand />
+        <BrandLogo />
       </div>
       <nav aria-label="Dashboard" className="mt-8" onKeyDown={onNavKeyDown}>
         <NavLinks />
@@ -93,7 +80,7 @@ export function MobileNav() {
   return (
     <div className="sticky top-0 z-40 border-b border-line bg-ink-950/85 backdrop-blur min-[769px]:hidden">
       <div className="flex h-14 items-center justify-between px-4">
-        <Brand />
+        <BrandLogo compact />
         <button
           ref={buttonRef}
           type="button"

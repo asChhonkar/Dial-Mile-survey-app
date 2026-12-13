@@ -3,12 +3,13 @@
  * Copies the survey masters into public/ (LOCAL-BUILD-PLAN.md §6):
  *   ../survey-designs/design-c-editorial-signal.html → public/survey.html
  *   ../survey-designs/shared/survey-data.js         → public/shared/survey-data.js
+ *   ../survey-designs/brand/*.png                   → public/brand/ (logos; built by scripts/build-brand.mjs)
  * In the COPY only, wires the endpoints:
  *   endpoint: null          → endpoint: '/api/response'
  *   progressEndpoint: null  → progressEndpoint: '/api/progress'
  * Fails loudly (exit 1) if either pattern is missing. Never edits the masters.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,7 +48,14 @@ function main() {
   mkdirSync(resolve(app, "public", "shared"), { recursive: true });
   writeFileSync(resolve(app, "public", "survey.html"), html);
   writeFileSync(resolve(app, "public", "shared", "survey-data.js"), banner + wired);
-  console.log("sync-survey: public/survey.html + public/shared/survey-data.js written (endpoints wired)");
+
+  // Brand images: the survey page and the dashboard both read them from /brand/.
+  const logos = readdirSync(resolve(masters, "brand")).filter((f) => f.endsWith(".png"));
+  if (logos.length === 0) throw new Error("sync-survey: no brand images in ../survey-designs/brand (run node scripts/build-brand.mjs)");
+  mkdirSync(resolve(app, "public", "brand"), { recursive: true });
+  for (const f of logos) copyFileSync(resolve(masters, "brand", f), resolve(app, "public", "brand", f));
+
+  console.log(`sync-survey: public/survey.html + public/shared/survey-data.js written (endpoints wired), ${logos.length} brand images copied`);
 }
 
 // Run only when executed directly (not when imported by tests).

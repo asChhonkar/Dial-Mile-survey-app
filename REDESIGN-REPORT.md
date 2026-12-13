@@ -142,3 +142,18 @@ Screenshots: `screenshots/perday-{chromium,firefox,webkit}-{1440,390}{,-hover,-y
 - **AI summary:** the two new fields are part of the summary, so they also reach the AI snapshot. Both are aggregates with nothing personal.
 - **Not tested:** a real phone, and real Safari. Playwright's WebKit is the engine Safari is built on, running on Windows. **Inference:** a pass there makes a Safari failure unlikely, but it is not the same as testing on an iPhone.
 - **Signal check limit:** it compares completed responses with progress events inside the same date filter. A response completed just after midnight on the first day of a filtered range, whose first steps were the evening before, would count as "no signal". With no date filter this can't happen.
+
+## 6. Brand: Mile & Dial (added 13 Dec 2026)
+
+The founder chose the name **Mile & Dial** with the tagline **"New wrist. New miles."**, supplied the logo, and asked for it on the form and the dashboard with a "product of VyaptIX Technologies" credit at the bottom. Unless a line says otherwise, it is **Tested**.
+
+| Where | What changed |
+|---|---|
+| Survey form (Design C master, synced to `public/survey.html`) | Masthead shows the Mile & Dial wordmark. New navy footer: the full logo with its tagline, the VyaptIX logo and "A product of VyaptIX Technologies". Page title, tab icon, intro kicker and share title name the brand. The old "Designed & built by VyaptIX" line is gone. |
+| Dashboard | Sidebar and mobile top bar show the wordmark. Every page ends with the same footer. Page titles name the brand. The tab icon is the logo's ampersand (`app/icon.png`; the default `favicon.ico` is removed). |
+
+- **Logo files.** `scripts/build-brand.mjs` builds five images from the untouched originals in `../survey-designs/brand/source/`. `sync-survey.mjs` copies them to `public/brand/`.
+- **One derived variant.** The supplied logo is cream on navy. For the form's light masthead, the same letterforms are shown in the logo's own navy, with the cyan mark kept. The footer and the dashboard use the supplied colours with the navy background made transparent. No new artwork was drawn.
+- **Checks.** Form and dashboard at 1440 and 390 px in Chromium, Firefox and WebKit: all 14 logo images load, no horizontal overflow, no failed requests, no console messages apart from the Firefox warning in §5.3. The standalone master still works (Begin → step 1 → pick an option, no network calls). No rows were written to the database. 221/221 tests pass (4 new in `tests/unit/brand.test.ts`), plus typecheck, lint and build.
+- **Screenshots:** `screenshots/brand-{form,dash}-chromium-{1440,390}-{top,bottom}.png`.
+- **Not done:** the other four survey designs (A, B, D, E) still carry the old neutral look. No trademark or domain check has been run for "Mile & Dial" (see `../HANDOFF.md` §6).

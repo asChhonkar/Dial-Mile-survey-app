@@ -4,7 +4,7 @@ import { assertLocalOnly } from "@/lib/local-only";
 import { PageSkeleton } from "@/components/dashboard/shell/ShellSkeleton";
 import { LeadsPage } from "@/components/dashboard/pages/LeadsPage";
 
-export const metadata: Metadata = { title: "Leads · Watch survey dashboard (local)" };
+export const metadata: Metadata = { title: "Leads · Mile & Dial survey dashboard (local)" };
 
 export default function Page() {
   assertLocalOnly();

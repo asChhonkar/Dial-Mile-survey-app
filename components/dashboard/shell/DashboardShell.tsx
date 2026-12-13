@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { DashboardProvider } from "@/lib/dashboard/dashboard-context";
+import { ProductFooter } from "./Brand";
 import { MobileNav, Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
@@ -31,6 +32,7 @@ function ShellFrame({ children }: { children: ReactNode }) {
           <main id="dashboard-main" tabIndex={-1} className="pt-6 outline-none">
             {children}
           </main>
+          <ProductFooter />
         </div>
       </div>
     </div>

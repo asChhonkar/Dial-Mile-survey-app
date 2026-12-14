@@ -221,6 +221,7 @@ const BRAND_TIER: Record<string, [number, number]> = {
 };
 const OTHER_BRANDS = ["Hamilton", "Oris", "Fossil Automatic", "Frederique Constant", "Mido", "Titan Edge Ceramic"];
 const BUDGET_W: Record<string, number> = {
+  "Less than Rs 20k": 6,
   "Rs 20k – 50k": 18,
   "Rs 50k – 1 lakh": 32,
   "Rs 1 – 2 lakh": 25,
@@ -230,6 +231,7 @@ const BUDGET_W: Record<string, number> = {
   "Not planning to buy": 9,
 };
 const BUDGET_MAX: Record<string, number> = {
+  "Less than Rs 20k": 20_000,
   "Rs 20k – 50k": 50_000,
   "Rs 50k – 1 lakh": 100_000,
   "Rs 1 – 2 lakh": 200_000,
@@ -252,7 +254,7 @@ const BARRIER_W: Record<string, number> = {
 const CONVINCE_W: Record<string, number> = {
   "Watchmaker inspection report": 55,
   "Brand service-centre check": 45,
-  "12-month warranty": 50,
+  "6-month warranty": 50,
   "7-day return": 30,
   "See it in person in NCR": 28,
   "Pay only after inspection": 35,

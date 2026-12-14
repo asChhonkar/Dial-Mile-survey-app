@@ -12,7 +12,7 @@
   'use strict';
 
   var SURVEY_CONFIG = {
-    surveyVersion: '2026-12-v1',
+    surveyVersion: '2026-12-v2',
     endpoint: '/api/response',          // e.g. '/api/response' once the backend exists
     progressEndpoint: '/api/progress',  // e.g. '/api/progress' for drop-off tracking
     // Price-experiment arms. PLACEHOLDERS: tune after round one.
@@ -43,7 +43,8 @@
    *  slider   stops[] index          text    short free text
    *  offer    yes / not at price / never, with follow-up slider when "low"
    *  pricetest  one row per watch: yes / maybe / no
-   *  phone    optional WhatsApp number + the consent box for all contact details
+   *  phone    WhatsApp number + the consent box for all contact details. With
+   *           required: true the number must be given (see phoneRequired)
  * A text question may set format: 'email' (checked as an email address),
  * plus inputType / inputMode / autocomplete / placeholder for the input.
    * showIf(answers) hides a question or a whole step when it returns false.
@@ -106,7 +107,7 @@
         { id: 'bought_used_before', type: 'single', label: 'Have you ever bought a pre-owned watch?', required: true,
           options: ['Yes', 'No'] },
         { id: 'budget', type: 'single', label: 'Budget for your next watch', required: true,
-          options: ['Rs 20k – 50k', 'Rs 50k – 1 lakh', 'Rs 1 – 2 lakh', 'Rs 2 – 3 lakh', 'Rs 3 – 5 lakh', 'Rs 5 lakh +', 'Not planning to buy'] },
+          options: ['Less than Rs 20k', 'Rs 20k – 50k', 'Rs 50k – 1 lakh', 'Rs 1 – 2 lakh', 'Rs 2 – 3 lakh', 'Rs 3 – 5 lakh', 'Rs 5 lakh +', 'Not planning to buy'] },
         { id: 'brands_wanted', type: 'multi', label: 'Brands you’d consider (up to 3)', required: false, max: 3,
           options: BRANDS.filter(function (b) { return b !== 'Other'; }).concat(['Open to suggestions']),
           showIf: function (a) { return a.budget !== 'Not planning to buy'; } },
@@ -126,7 +127,7 @@
           options: ['Fear of fakes', 'Hidden damage or repairs', 'No warranty', 'Don’t trust online sellers',
             'Prefer buying new', 'Price not low enough', 'Worried about a low offer', 'Nothing would stop me'] },
         { id: 'convince', type: 'multi', label: 'What would make you trust it? (up to 3)', required: true, max: 3,
-          options: ['Watchmaker inspection report', 'Brand service-centre check', '12-month warranty',
+          options: ['Watchmaker inspection report', 'Brand service-centre check', '6-month warranty',
             '7-day return', 'See it in person in NCR', 'Pay only after inspection', 'Buy-back guarantee',
             'Reviews from real buyers'] },
         { id: 'channel', type: 'single', label: 'Where would you prefer to deal?', required: true,
@@ -134,7 +135,7 @@
       ]
     },
     {
-      id: 'contact', title: 'Your contact details', intro: 'Optional. Tell us who you are and how to reach you for early access. No spam.',
+      id: 'contact', title: 'Your contact details', intro: 'Your WhatsApp number is how we reach you for early access. Name and email are optional. No spam.',
       questions: [
         { id: 'interest', type: 'single', label: 'Early access as a', required: false,
           options: ['Buyer', 'Seller', 'Both', 'Just curious'] },
@@ -142,7 +143,7 @@
           autocomplete: 'name', placeholder: 'Full name' },
         { id: 'contact_email', type: 'text', format: 'email', label: 'Email ID', required: false, maxLength: 254,
           inputType: 'email', inputMode: 'email', autocomplete: 'email', placeholder: 'name@example.com' },
-        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number', required: false }
+        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number', required: true }
       ]
     }
   ];
@@ -240,6 +241,15 @@
   }
 
   /**
+   * Is the WhatsApp number compulsory for this person? Yes when the question is
+   * required, except for someone who said they live outside India: the form
+   * accepts Indian mobile numbers only, so they could never finish the survey.
+   */
+  function phoneRequired(q, answers) {
+    return !!q.required && !(answers && answers.city === 'Outside India');
+  }
+
+  /**
    * Validate a single question's answer. Returns error string or null.
    * answers (optional): all answers so far. The phone question holds the one
    * consent box, so with answers it also asks for consent when a name or an
@@ -251,8 +261,11 @@
     if (q.type === 'phone') {
       var number = value && value.number;
       var others = !!(answers && (cleanText(answers.contact_name, 80) || cleanText(answers.contact_email, 254)));
+      var must = phoneRequired(q, answers);
+      if (!number && must) return 'Enter your WhatsApp number to continue.';
       if (number && !/^[6-9]\d{9}$/.test(number)) return 'Enter a 10-digit Indian mobile number starting 6–9.';
       if ((number || others) && !(value && value.consent)) {
+        if (must) return 'Please tick the consent box to continue.';
         return others ? 'Please tick the consent box, or clear your contact details.'
           : 'Please tick the consent box, or clear the number.';
       }
@@ -422,6 +435,7 @@
     buyRows: buyRows,
     sliderLabel: sliderLabel,
     validate: validate,
+    phoneRequired: phoneRequired,
     toggleMulti: toggleMulti,
     pruneHidden: pruneHidden,
     profile: profile,

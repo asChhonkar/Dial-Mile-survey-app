@@ -64,7 +64,7 @@ function responseRow(key: keyof typeof ids, over: Record<string, unknown>) {
     brands_wanted: [],
     buy_test: [],
     barriers: ["Fear of fakes"],
-    convince: ["12-month warranty"],
+    convince: ["6-month warranty"],
     channel: "Website",
     consent: false,
     hp: "",

@@ -11,8 +11,9 @@ import { deepScrub, isBlockedKey } from "@/lib/ai/snapshot";
 import { generateSeed } from "@/scripts/seed-lib";
 import { row } from "../fixtures/analytics-fixture";
 
-// Name and email on the last step: optional, under the same consent box as the
-// WhatsApp number, and treated as personal data everywhere on the dashboard.
+// The last step: the WhatsApp number is required (founder's ruling, 14 Dec 2026),
+// name and email are optional. All three sit under one consent box and are
+// treated as personal data everywhere on the dashboard.
 
 function question(api: WatchSurveyApi, id: string): SurveyQuestion {
   for (const s of api.steps) for (const q of s.questions) if (q.id === id) return q;
@@ -48,7 +49,8 @@ describe("the form's last step", () => {
   it("is still the 'contact' step and now asks name, email, then the number", () => {
     expect(step.id).toBe("contact");
     expect(step.questions.map((q) => q.id)).toEqual(["interest", "contact_name", "contact_email", "whatsapp"]);
-    expect(step.questions.every((q) => !q.required)).toBe(true);
+    // Only the WhatsApp number is compulsory; interest, name and email stay optional.
+    expect(step.questions.filter((q) => q.required).map((q) => q.id)).toEqual(["whatsapp"]);
     expect(question(api, "contact_email")).toMatchObject({ type: "text", format: "email", inputType: "email", autocomplete: "email" });
     expect(question(api, "contact_name")).toMatchObject({ type: "text", autocomplete: "name" });
   });
@@ -63,16 +65,28 @@ describe("the form's last step", () => {
     }
   });
 
-  it("asks for consent when a name or an email is given, even without a number", () => {
+  it("needs the WhatsApp number, in a valid format, with the consent box ticked", () => {
     const q = question(api, "whatsapp");
-    expect(api.validate(q, undefined, {})).toBeNull();
-    expect(api.validate(q, undefined, { contact_name: "Asha" })).toMatch(/consent/i);
-    expect(api.validate(q, { number: "", consent: false }, { contact_email: "asha@example.com" })).toMatch(/consent/i);
-    expect(api.validate(q, { number: "", consent: true }, { contact_name: "Asha" })).toBeNull();
-    // unchanged: a number alone still needs a valid format and consent
+    for (const answers of [{}, { contact_name: "Asha" }, { contact_email: "asha@example.com" }]) {
+      expect(api.validate(q, undefined, answers)).toMatch(/WhatsApp number/);
+      expect(api.validate(q, { number: "", consent: true }, answers)).toMatch(/WhatsApp number/);
+    }
     expect(api.validate(q, { number: "12345", consent: true }, {})).toMatch(/10-digit/);
     expect(api.validate(q, { number: "9876543210", consent: false }, {})).toMatch(/consent/i);
     expect(api.validate(q, { number: "9876543210", consent: true }, {})).toBeNull();
+    expect(api.validate(q, { number: "9876543210", consent: true }, { contact_name: "Asha" })).toBeNull();
+  });
+
+  it("does not demand an Indian number from someone who lives outside India", () => {
+    const q = question(api, "whatsapp");
+    const abroad = { city: "Outside India" };
+    expect(question(api, "city").options!.map(optionValue)).toContain(abroad.city);
+    expect(api.validate(q, undefined, abroad)).toBeNull();
+    // what they do give is still checked, and still needs consent
+    expect(api.validate(q, { number: "12345", consent: true }, abroad)).toMatch(/10-digit/);
+    expect(api.validate(q, { number: "9876543210", consent: false }, abroad)).toMatch(/consent/i);
+    expect(api.validate(q, undefined, { ...abroad, contact_name: "Asha" })).toMatch(/consent/i);
+    expect(api.validate(q, { number: "", consent: true }, { ...abroad, contact_name: "Asha" })).toBeNull();
   });
 });
 

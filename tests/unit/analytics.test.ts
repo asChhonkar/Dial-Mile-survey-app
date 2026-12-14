@@ -304,7 +304,7 @@ describe("buildSummary on the fixture", () => {
     expect(n(s.tradeIn, "Maybe")).toBe(4);
     expect(n(s.boughtUsedBefore, "No")).toBe(6);
     expect(n(s.budget, "Not planning to buy")).toBe(1);
-    expect(s.budget.rows[0].label).toBe("Rs 20k – 50k");
+    expect(s.budget.rows.slice(0, 2).map((r) => r.label)).toEqual(["Less than Rs 20k", "Rs 20k – 50k"]);
   });
   it("funnel / perDay / goal / options / placeholders", () => {
     expect(s.funnel[0].sessions).toBe(8);

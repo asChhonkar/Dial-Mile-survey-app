@@ -41,7 +41,7 @@ export function row(over: Partial<ResponseRow> = {}): ResponseRow {
     brands_wanted: [],
     buy_test: [],
     barriers: ["Fear of fakes"],
-    convince: ["12-month warranty"],
+    convince: ["6-month warranty"],
     channel: "Website",
     interest: null,
     contact_name: null,
@@ -123,7 +123,7 @@ export function fixture(): ResponseRow[] {
       whatsapp: "+91 99887 76655",
       consent_at: "2026-12-12T05:00:00.000Z",
       barriers: ["Fear of fakes", "No warranty"],
-      convince: ["12-month warranty", "7-day return"],
+      convince: ["6-month warranty", "7-day return"],
       channel: "WhatsApp",
     }),
     owner({

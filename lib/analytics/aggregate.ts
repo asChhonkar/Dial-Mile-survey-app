@@ -31,7 +31,7 @@ export const SPEEDER_SEC = 45; // duration_sec < 45 → speeder (§7.4)
 export const DUP_IP_MAX_PER_DAY = 3; // > 3 responses from one ip_hash on one IST day → dup_ip (§7.4)
 export const TOO_FEW_N = 30; // sell arm n < 30 → "too few to compare" (§8.1)
 export const GOAL = { target: 1000, paceLow: 800, paceHigh: 1000, windowDays: 30 } as const;
-export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Offers and pre-owned prices are test amounts, not market prices";
+export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Pre-owned prices and offers are tested around estimated market prices (mostly US evidence)";
 /** Lower bounds (rupees) of the "price paid" chart bands. The slider moves in Rs 1,000 steps, far too fine to chart. */
 export const PAID_BANDS = [10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 400_000, 500_000] as const;
 /** Same rule as the v_daily view and the survey's showIf: an owner owns something other than 'None'. */
@@ -185,13 +185,15 @@ export function hasContact(r: Pick<ResponseRow, "contact_name" | "contact_email"
 /** Answers that accept the amount shown, whether as cash or as trade-in value. */
 const ACCEPTS: ReadonlySet<SellAnswer> = new Set<SellAnswer>(["yes", "trade", "either"]);
 
+/** Offer levels in the current survey only; answers at earlier levels are counted by sellArmsEarlier. */
 export function sellArms(rows: readonly ResponseRow[], arms: readonly number[]): SellArm[] {
   const empty = () => ({ n: 0, yes: 0, trade: 0, either: 0, low: 0, never: 0, accepted: 0 });
   const m = new Map<number, ReturnType<typeof empty>>();
   for (const a of arms) m.set(a, empty());
   for (const r of rows) {
     if (r.sell_answer === null || r.sell_answer === undefined || r.sell_pct === null) continue;
-    const c = m.get(r.sell_pct) ?? empty();
+    const c = m.get(r.sell_pct);
+    if (!c) continue;
     c.n += 1;
     c[r.sell_answer] += 1;
     if (ACCEPTS.has(r.sell_answer)) c.accepted += 1;
@@ -205,23 +207,43 @@ export function sellArms(rows: readonly ResponseRow[], arms: readonly number[]):
     });
 }
 
-/** Used price exactly as survey-data.js buyRows computes it (rounded to Rs 500). */
-export function usedPriceFor(newPrice: number, arm: number): number {
-  return Math.round((newPrice * arm) / 100 / 500) * 500;
+export function sellArmsEarlier(rows: readonly ResponseRow[], arms: readonly number[]): number {
+  return rows.filter((r) => r.sell_answer && r.sell_pct !== null && !arms.includes(r.sell_pct)).length;
 }
+
+const roundTo = (n: number, step: number) => Math.round(n / step) * step;
+
+/** Used price exactly as survey-data.js usedPrice computes it: refPrice x arm, rounded, below new. */
+export function usedPriceFor(w: { newPrice: number; refPrice: number }, arm: number): number {
+  const v = (w.refPrice * arm) / 100;
+  return Math.min(roundTo(v, v < 100_000 ? 500 : 1000), roundTo(w.newPrice * 0.95, 500));
+}
+
+/** Answers that mean "would buy" ('yes' until 2026-12-v3). */
+const BUY_YES: ReadonlySet<string> = new Set(["definitely", "probably", "yes"]);
 
 export function buyTest(rows: readonly ResponseRow[], meta: SurveyMeta): BuyCell[] {
   const key = (w: string, a: number) => `${w}|${a}`;
   const cells = new Map<string, BuyCell>();
   const watches = new Map(meta.buyWatches.map((w) => [w.id, w]));
-  const ensure = (watchId: string, arm: number, newPrice?: number): BuyCell => {
+  const currentArms = new Set(meta.buyPctArms);
+  const ensure = (watchId: string, arm: number, seen?: { new_price: number; ref_price?: number | null; used_price: number }): BuyCell => {
     const k = key(watchId, arm);
     let c = cells.get(k);
     if (!c) {
       const w = watches.get(watchId);
-      const np = w?.newPrice ?? newPrice ?? 0;
-      c = { watchId, watchName: w?.name ?? watchId, newPrice: np, arm, usedPrice: usedPriceFor(np, arm), n: 0, yes: 0, maybe: 0, no: 0 };
-      if (!w) c.unlisted = true;
+      const current = !!w && currentArms.has(arm);
+      c = {
+        watchId,
+        watchName: w?.name ?? watchId,
+        newPrice: current ? w.newPrice : (seen?.new_price ?? w?.newPrice ?? 0),
+        refPrice: current ? w.refPrice : (seen?.ref_price ?? 0),
+        arm,
+        // Earlier versions priced differently: show the price those people actually saw.
+        usedPrice: current ? usedPriceFor(w, arm) : (seen?.used_price ?? 0),
+        n: 0, yes: 0, definitely: 0, maybe: 0, no: 0,
+      };
+      if (!current) c.unlisted = true;
       cells.set(k, c);
     }
     return c;
@@ -231,9 +253,11 @@ export function buyTest(rows: readonly ResponseRow[], meta: SurveyMeta): BuyCell
     if (r.buy_pct === null) continue;
     for (const bt of r.buy_test ?? []) {
       if (!bt || !bt.answer) continue;
-      const c = ensure(bt.watch_id, r.buy_pct, bt.new_price);
+      const c = ensure(bt.watch_id, r.buy_pct, bt);
       c.n += 1;
-      c[bt.answer] += 1;
+      if (BUY_YES.has(bt.answer)) c.yes += 1;
+      if (bt.answer === "definitely") c.definitely += 1;
+      if (bt.answer === "maybe" || bt.answer === "no") c[bt.answer] += 1;
     }
   }
   const watchOrder = new Map(meta.buyWatches.map((w, i) => [w.id, i]));
@@ -446,6 +470,7 @@ export function buildSummary(
     funnel: funnel(progress, completed, meta),
     sellArms: arms,
     sellArmsTooFew: arms.some((a) => a.n < TOO_FEW_N),
+    sellArmsEarlier: sellArmsEarlier(rows, meta.sellPctArms),
     sellMinPct: distribution(
       lowRows.map((r) => (r.sell_min_pct === null ? null : String(r.sell_min_pct))),
       { order: O["sell_min_pct"], labels: L["sell_min_pct"] }

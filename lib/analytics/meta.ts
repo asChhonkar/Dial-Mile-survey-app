@@ -58,7 +58,7 @@ export function buildSurveyMeta(api: WatchSurveyApi = surveyDef()): SurveyMeta {
     sellMinStops,
     sellPctArms: api.config.sellPctArms.slice(),
     buyPctArms: api.config.buyPctArms.slice(),
-    buyWatches: api.config.buyWatches.map((w) => ({ id: w.id, name: w.name, newPrice: w.newPrice })),
+    buyWatches: api.config.buyWatches.map((w) => ({ id: w.id, name: w.name, newPrice: w.newPrice, refPrice: w.refPrice })),
     brandsWantedBudgets,
   };
 }

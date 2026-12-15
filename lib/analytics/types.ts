@@ -21,6 +21,9 @@ export interface DashboardFilters {
 }
 
 // ---------------- Raw rows (DB → pure functions) ----------------
+/** Price-test answers: definitely / probably since 2026-12-v4, yes until v3. */
+export type BuyAnswer = "definitely" | "probably" | "yes" | "maybe" | "no";
+
 /** yes = sell outright, trade = trade in, either = both fine, low = not at this price, never = keep it. */
 export type SellAnswer = "yes" | "trade" | "either" | "low" | "never";
 
@@ -52,7 +55,7 @@ export interface ResponseRow {
   bought_used_before: string | null;
   budget: string | null;
   brands_wanted: string[];
-  buy_test: { watch_id: string; new_price: number; used_price: number; answer: "yes" | "maybe" | "no" | null }[];
+  buy_test: { watch_id: string; new_price: number; ref_price?: number | null; used_price: number; answer: BuyAnswer | null }[];
   barriers: string[];
   convince: string[];
   channel: string | null;
@@ -89,7 +92,7 @@ export interface SurveyMeta {
   sellMinStops: number[];
   sellPctArms: number[];
   buyPctArms: number[];
-  buyWatches: { id: string; name: string; newPrice: number }[];
+  buyWatches: { id: string; name: string; newPrice: number; refPrice: number }[];
   /**
    * ADDITIVE (4a): budget values for which the brands_wanted question is shown
    * (evaluated from its showIf). Base for the brandsWanted distribution.
@@ -188,13 +191,15 @@ export interface BuyCell {
   watchId: string;
   watchName: string;
   newPrice: number; // India price on the survey's check date
-  arm: number; // buy_pct (% of new price)
+  arm: number; // buy_pct: % of the estimated market price (refPrice) since 2026-12-v4
+  refPrice: number;
   usedPrice: number;
   n: number;
-  yes: number;
+  yes: number; // would buy: definitely + probably (+ yes before v4)
+  definitely: number;
   maybe: number;
   no: number;
-  unlisted?: true; // watch_id is not one of the survey's watches (see CountRow.unlisted)
+  unlisted?: true; // a watch or price level that is not in the current survey (see CountRow.unlisted)
 }
 
 export interface QualityFlags {
@@ -217,6 +222,7 @@ export interface DashboardSummary {
   funnel: FunnelStep[];
   sellArms: SellArm[];
   sellArmsTooFew: boolean; // any arm n < 30
+  sellArmsEarlier: number; // answers at offer levels from earlier survey versions (not in sellArms)
   sellMinPct: Distribution; // "lowest you'd accept" (% of paid) among sell_answer = 'low'
   buyTest: BuyCell[];
   budget: Distribution;

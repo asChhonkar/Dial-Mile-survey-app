@@ -12,40 +12,71 @@
   'use strict';
 
   var SURVEY_CONFIG = {
-    surveyVersion: '2026-12-v3',
+    surveyVersion: '2026-12-v4',
     endpoint: '/api/response',          // e.g. '/api/response' once the backend exists
     progressEndpoint: '/api/progress',  // e.g. '/api/progress' for drop-off tracking
-    // Price-experiment arms: TEST POINTS, not market prices.
-    sellPctArms: [35, 45, 55],   // offer shown to seller = price paid x pct
-    buyPctArms: [55, 65, 75],    // certified used price = new price x pct
-    // Watches for the buying test. Each person sees only the ones that fit the budget
-    // they picked. newPrice: India price read on `source` on pricesCheckedOn, for
-    // reference `ref` (the brand's own site, or Kapoor Watch, a retailer, where the
-    // brand shows none). Re-check before each survey round, and give a watch a new id
-    // if its price changes, so answers about the two prices never mix.
-    // Rolex is left out on purpose: Indian dealers list steel models ABOVE the new
-    // price, so 55-75% of new would not be believable.
+    // Price experiment. Each person gets ONE buy level and ONE sell level, drawn once
+    // per browser and kept (see createSession), so a reload or a design switch never
+    // shows a different price. Both are % of an estimated fair price, not % of new.
+    buyPctArms: [85, 100, 115],  // pre-owned price shown = watch's refPrice x pct (capped below new)
+    sellPctArms: [85, 100, 115], // offer shown = fair offer (see sellOffer) x pct
+    // Fair offer to an owner = price paid x brand resale share x box-and-papers factor
+    // x (1 - buyingMargin). Resale shares are dealer resale value as a share of retail,
+    // from mostly US evidence (Docs/reports/Pre-owned watch price discounts.md); Casio,
+    // Citizen, Rado, TAG Heuer and Other have no brand figure and are judgement calls.
+    sellResale: { 'Tissot': 0.5, 'Seiko': 0.5, 'Citizen': 0.45, 'Casio (G-Shock / Edifice premium)': 0.45, 'Rado': 0.6,
+      'Longines': 0.62, 'TAG Heuer': 0.6, 'Omega': 0.68, 'Tudor': 0.74, 'Rolex': 1, 'Cartier': 0.74, 'Other': 0.5 },
+    // Box and papers: a watch without them sells 10-20% lower (Bob's Watches, dealer claim).
+    papersFactor: { 'Both': 1, 'Only one': 0.92, 'Neither': 0.85, 'Not sure': 0.9 },
+    buyingMargin: 0.2, // FOUNDER TO SET: Dial&Mile's share between buying and reselling
+    // Watches for the buying test. Each person sees the 2-3 whose pre-owned price fits
+    // the budget they picked. newPrice: India price read on `source` on pricesCheckedOn
+    // for reference `ref`. refPrice: ESTIMATED pre-owned price in India for the
+    // condition on the card ("buyStandard"), set from `basis` (mostly US evidence;
+    // check with Indian dealers before launch). Give a watch a new id if its prices
+    // change, so answers about two prices never mix.
+    // Left out: Rolex and the Cartier Tank Must trade near or above new, so no
+    // believable pre-owned discount exists.
     pricesCheckedOn: '2026-12-15',
+    buyStandard: 'Every watch below is up to 3 years old, in excellent condition (never polished, all original parts), with its original box and papers, checked by a watchmaker, and comes with a 6-month Dial&Mile warranty.',
+    buyFacts: 'Excellent · Box and papers · 6-month warranty', // short line repeated on each card
     buyWatches: [
-      { id: 'classic-dream', name: 'Tissot Classic Dream 42mm', newPrice: 30500, ref: 'T129.410.16.013.00', source: 'tissotwatches.com', budgets: ['Less than Rs 20k'] },
-      { id: 'seiko-5', name: 'Seiko 5 Sports automatic', newPrice: 35000, ref: 'SRPE53', source: 'seikowatches.com', budgets: ['Less than Rs 20k', 'Rs 20k – 50k'] },
-      { id: 'prx-quartz', name: 'Tissot PRX 40mm quartz', newPrice: 44000, ref: 'T137.410.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 20k – 50k'] },
-      { id: 'presage-cocktail', name: 'Seiko Presage Cocktail Time', newPrice: 55000, ref: 'SRPB43J1', source: 'seikowatches.com', budgets: ['Rs 20k – 50k'] },
-      { id: 'prx-powermatic', name: 'Tissot PRX Powermatic 80', newPrice: 83500, ref: 'T137.407.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 50k – 1 lakh'] },
-      { id: 'seastar-1000', name: 'Tissot Seastar 1000 Powermatic 80', newPrice: 95000, ref: 'T120.407.11.041.03', source: 'tissotwatches.com', budgets: ['Rs 50k – 1 lakh'] },
-      { id: 'prospex-diver', name: 'Seiko Prospex 1965 Diver', newPrice: 125000, ref: 'SPB453J1', source: 'seikowatches.com', budgets: ['Rs 50k – 1 lakh'] },
-      { id: 'hydroconquest', name: 'Longines HydroConquest automatic', newPrice: 225000, ref: 'L3.788.4.56.6', source: 'longines.com', budgets: ['Rs 1 – 2 lakh'] },
-      { id: 'captain-cook', name: 'Rado Captain Cook automatic', newPrice: 258500, ref: 'R32505313', source: 'rado.com', budgets: ['Rs 1 – 2 lakh'] },
-      { id: 'formula-1', name: 'TAG Heuer Formula 1 Chronograph', newPrice: 288000, ref: 'CAZ101AN.BA0842', source: 'kapoorwatch.com', budgets: ['Rs 1 – 2 lakh'] },
-      { id: 'aquaracer', name: 'TAG Heuer Aquaracer 200 automatic', newPrice: 378000, ref: 'WBP2110.BA0627', source: 'kapoorwatch.com', budgets: ['Rs 2 – 3 lakh'] },
-      { id: 'black-bay-36', name: 'Tudor Black Bay One 36', newPrice: 437200, ref: 'M79640-0001', source: 'tudorwatch.com', budgets: ['Rs 2 – 3 lakh'] },
-      { id: 'tank-must', name: 'Cartier Tank Must, large', newPrice: 454000, ref: 'CRWSTA0106', source: 'cartier.com', budgets: ['Rs 2 – 3 lakh'] },
-      { id: 'black-bay-58', name: 'Tudor Black Bay 58', newPrice: 494000, ref: 'M7939A1A0NU-0001', source: 'tudorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
-      { id: 'seamaster-300m', name: 'Omega Seamaster Diver 300M', newPrice: 690300, ref: '210.30.42.20.03.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
-      { id: 'aqua-terra', name: 'Omega Seamaster Aqua Terra', newPrice: 730200, ref: '220.10.41.21.01.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
-      { id: 'carrera-chrono', name: 'TAG Heuer Carrera Chronograph', newPrice: 852000, ref: 'CBS2212.BA0048', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'] },
-      { id: 'santos', name: 'Cartier Santos, medium', newPrice: 870000, ref: 'CRWSSA0029', source: 'cartier.com', budgets: ['Rs 5 lakh +'] },
-      { id: 'speedmaster', name: 'Omega Speedmaster Moonwatch', newPrice: 929300, ref: '310.30.42.50.01.002', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'] }
+      { id: 'classic-dream', name: 'Tissot Classic Dream 42mm', newPrice: 30500, refPrice: 15000, ref: 'T129.410.16.013.00', source: 'tissotwatches.com', budgets: ['Less than Rs 20k'],
+        basis: "Tissot keeps 40-70% of retail (Bob's Watches, dealer claim). No model data." },
+      { id: 'seiko-5', name: 'Seiko 5 Sports automatic', newPrice: 35000, refPrice: 17500, ref: 'SRPE53', source: 'seikowatches.com', budgets: ['Less than Rs 20k'],
+        basis: "Seiko 5 Sports 40-64% of retail (The Watchology). Flipkart sells it new at Rs 29,925." },
+      { id: 'prx-quartz', name: 'Tissot PRX 40mm quartz', newPrice: 44000, refPrice: 24000, ref: 'T137.410.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 20k – 50k'],
+        basis: "Tissot keeps 40-70% of retail (Bob's Watches). No model data." },
+      { id: 'presage-cocktail', name: 'Seiko Presage Cocktail Time', newPrice: 55000, refPrice: 34000, ref: 'SRPB43J1', source: 'seikowatches.com', budgets: ['Rs 20k – 50k'],
+        basis: "Presage SRPB43 57-71% of retail (The Watchology)." },
+      { id: 'prx-powermatic', name: 'Tissot PRX Powermatic 80', newPrice: 83500, refPrice: 48500, ref: 'T137.407.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 20k – 50k', 'Rs 50k – 1 lakh'],
+        basis: "Tissot keeps 40-70% of retail (Bob's Watches). A near-new Seastar is asked at about 58% in India." },
+      { id: 'seastar-1000', name: 'Tissot Seastar 1000 Powermatic 80', newPrice: 95000, refPrice: 55000, ref: 'T120.407.11.041.03', source: 'tissotwatches.com', budgets: ['Rs 50k – 1 lakh'],
+        basis: "Asked at Rs 55,000 for a 2026 Mint example in India (India Watches Network)." },
+      { id: 'prospex-diver', name: 'Seiko Prospex 1965 Diver', newPrice: 125000, refPrice: 90000, ref: 'SPB453J1', source: 'seikowatches.com', budgets: ['Rs 50k – 1 lakh'],
+        basis: "SPB143, the closest model, 75-88% of retail (The Watchology). Set lower for India." },
+      { id: 'hydroconquest', name: 'Longines HydroConquest automatic', newPrice: 225000, refPrice: 146000, ref: 'L3.788.4.56.6', source: 'longines.com', budgets: ['Rs 1 – 2 lakh'],
+        basis: "Longines 59% (private) to 76% (dealer) of launch retail (The Watchology)." },
+      { id: 'formula-1', name: 'TAG Heuer Formula 1 Chronograph', newPrice: 288000, refPrice: 158500, ref: 'CAZ101AN.BA0842', source: 'kapoorwatch.com', budgets: ['Rs 1 – 2 lakh'],
+        basis: "Formula 1 about 43-70% of retail (DMARGE, Grailr)." },
+      { id: 'captain-cook', name: 'Rado Captain Cook automatic', newPrice: 258500, refPrice: 168000, ref: 'R32505313', source: 'rado.com', budgets: ['Rs 1 – 2 lakh', 'Rs 2 – 3 lakh'],
+        basis: "No openable figure. An earlier Indian asking price was about 70% (lead only)." },
+      { id: 'aquaracer', name: 'TAG Heuer Aquaracer 200 automatic', newPrice: 378000, refPrice: 234000, ref: 'WBP2110.BA0627', source: 'kapoorwatch.com', budgets: ['Rs 2 – 3 lakh'],
+        basis: "An Aquaracer Professional 200 was asked at about 60% in India (Luxepolis, sold, undated)." },
+      { id: 'black-bay-36', name: 'Tudor Black Bay One 36', newPrice: 437200, refPrice: 328000, ref: 'M79640-0001', source: 'tudorwatch.com', budgets: ['Rs 2 – 3 lakh'],
+        basis: "No model data. Black Bay family 73-87% at a US dealer (Bob's Watches)." },
+      { id: 'black-bay-58', name: 'Tudor Black Bay 58', newPrice: 494000, refPrice: 385000, ref: 'M7939A1A0NU-0001', source: 'tudorwatch.com', budgets: ['Rs 3 – 5 lakh'],
+        basis: "73-87% of retail at a US dealer (Bob's Watches)." },
+      { id: 'aqua-terra', name: 'Omega Seamaster Aqua Terra', newPrice: 730200, refPrice: 452000, ref: '220.10.41.21.01.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'],
+        basis: "55-65% of retail (The Watchology)." },
+      { id: 'seamaster-300m', name: 'Omega Seamaster Diver 300M', newPrice: 690300, refPrice: 483000, ref: '210.30.42.20.03.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'],
+        basis: "About 75% of retail at a US dealer (Bob's Watches sold prices)." },
+      { id: 'speedmaster', name: 'Omega Speedmaster Moonwatch', newPrice: 929300, refPrice: 632000, ref: '310.30.42.50.01.002', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'],
+        basis: "About 81% at a US dealer (Bob's Watches); about 58% asked in India (Luxepolis, sold, undated)." },
+      { id: 'carrera-chrono', name: 'TAG Heuer Carrera Chronograph', newPrice: 852000, refPrice: 639000, ref: 'CBS2212.BA0048', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'],
+        basis: "CBS2210, the closest model, 15-20% below retail (The Watchology). Set lower for India." },
+      { id: 'santos', name: 'Cartier Santos, medium', newPrice: 870000, refPrice: 652000, ref: 'CRWSSA0029', source: 'cartier.com', budgets: ['Rs 5 lakh +'],
+        basis: "71-86% of retail at a US dealer (Bob's Watches)." }
     ]
   };
 
@@ -56,7 +87,7 @@
   for (var rs = PAID_MIN; rs <= PAID_MAX; rs += PAID_STEP) PAID_STOPS.push(rs);
 
   // "Lowest you'd accept" stops, as % of price paid.
-  var SELL_MIN_STOPS = [40, 50, 60, 70, 80, 90, 100];
+  var SELL_MIN_STOPS = [30, 40, 50, 60, 70, 80, 90, 100];
 
   var BRANDS = ['Tissot', 'Seiko', 'Citizen', 'Casio (G-Shock / Edifice premium)', 'Rado', 'Longines',
     'TAG Heuer', 'Omega', 'Tudor', 'Rolex', 'Cartier', 'Other'];
@@ -130,9 +161,9 @@
             { value: 'never', label: 'Neither, I’d keep it' }
           ] },
         { id: 'sell_min_pct', type: 'slider', label: 'What is the lowest you would accept?', required: true,
-          stops: SELL_MIN_STOPS, format: 'pctOfPaid', defaultIndex: 2,
+          stops: SELL_MIN_STOPS, format: 'pctOfPaid', defaultIndex: 3,
           showIf: function (a) { return a.sell_answer === 'low'; } },
-        { id: 'sell_mode', type: 'single', label: 'If you sold, which would you prefer?', required: true,
+        { id: 'sell_mode', type: 'single', label: 'If you sold your watch, which would you prefer?', required: true,
           options: ['Instant payment, lower price', 'Wait for a buyer, higher price', 'Not sure'] }
       ]
     },
@@ -147,10 +178,12 @@
           options: BRANDS.filter(function (b) { return b !== 'Other'; }).concat(['Open to suggestions']),
           showIf: hasBudget },
         { id: 'buy_test', type: 'pricetest', label: 'Would you buy these certified pre-owned?', required: true,
-          help: 'Picked to suit your budget. New prices were checked in India on 15 Dec 2026. Pre-owned prices are sample amounts for this survey.',
+          lead: SURVEY_CONFIG.buyStandard,
+          help: 'Picked to suit your budget. New prices were checked in India on 15 Dec 2026. Pre-owned prices are our estimate for a watch like this.',
           showIf: hasBudget,
           options: [
-            { value: 'yes', label: 'Yes' },
+            { value: 'definitely', label: 'Definitely' },
+            { value: 'probably', label: 'Probably' },
             { value: 'maybe', label: 'Maybe' },
             { value: 'no', label: 'No' }
           ] }
@@ -218,15 +251,37 @@
   }
 
   // ---------- session ----------
+  var ARMS_KEY = 'dm-arms';
+
+  /**
+   * The person's price levels: drawn once per browser and survey version, then reused,
+   * so a reload or a switch of design shows the same prices. ?arms=new draws again
+   * (for testing). Falls back to a fresh draw where storage is blocked.
+   */
+  function priceArms() {
+    var v = SURVEY_CONFIG.surveyVersion, fresh = false, saved = null;
+    try { fresh = new URLSearchParams(global.location.search).get('arms') === 'new'; } catch (e) { /* ignore */ }
+    try { saved = JSON.parse(global.localStorage.getItem(ARMS_KEY) || 'null'); } catch (e) { saved = null; }
+    if (!fresh && saved && saved.v === v && SURVEY_CONFIG.buyPctArms.indexOf(saved.buy) >= 0 &&
+        SURVEY_CONFIG.sellPctArms.indexOf(saved.sell) >= 0) {
+      return { buy: saved.buy, sell: saved.sell, reused: true };
+    }
+    var arms = { v: v, buy: pick(SURVEY_CONFIG.buyPctArms), sell: pick(SURVEY_CONFIG.sellPctArms) };
+    try { global.localStorage.setItem(ARMS_KEY, JSON.stringify(arms)); } catch (e) { /* storage blocked */ }
+    return { buy: arms.buy, sell: arms.sell, reused: false };
+  }
+
   function createSession(designId) {
+    var arms = priceArms();
     return {
       id: uuid(),
       design: designId,
       surveyVersion: SURVEY_CONFIG.surveyVersion,
       startedAt: new Date().toISOString(),
       src: getSrc(),
-      sellPct: pick(SURVEY_CONFIG.sellPctArms),
-      buyPct: pick(SURVEY_CONFIG.buyPctArms),
+      sellPct: arms.sell,
+      buyPct: arms.buy,
+      armsReused: arms.reused,
       answers: {},
       lastStep: 'intro'
     };
@@ -242,11 +297,22 @@
     return step.questions.filter(function (q) { return !q.showIf || q.showIf(answers); });
   }
 
-  /** Seller offer in rupees for this session, rounded to Rs 500. Null if not applicable. */
-  function sellOffer(session) {
-    var idx = session.answers.paid;
+  /** A natural-looking price: to Rs 500 below 1 lakh, to Rs 1,000 above. */
+  function nicePrice(n) { return roundTo(n, n < 100000 ? 500 : 1000); }
+
+  /** Dial&Mile's fair offer for the owner's watch, before the test level. Null if not applicable. */
+  function fairOffer(answers) {
+    var idx = answers.paid;
     if (idx == null) return null;
-    return roundTo(PAID_STOPS[idx] * session.sellPct / 100, 500);
+    var c = SURVEY_CONFIG, resale = c.sellResale[answers.brand] || c.sellResale.Other;
+    var papers = c.papersFactor[answers.box_papers] || c.papersFactor['Not sure'];
+    return PAID_STOPS[idx] * resale * papers * (1 - c.buyingMargin);
+  }
+
+  /** Seller offer in rupees for this session: the fair offer at this person's test level. */
+  function sellOffer(session) {
+    var fair = fairOffer(session.answers);
+    return fair == null ? null : nicePrice(fair * session.sellPct / 100);
   }
 
   /** The watch the offer is about, in the person's own answers: its brand and what it cost. */
@@ -264,10 +330,15 @@
     return SURVEY_CONFIG.buyWatches.filter(function (w) { return w.budgets.indexOf(answers.budget) >= 0; });
   }
 
+  /** Pre-owned price shown for a watch at a test level: refPrice x pct, always below new. */
+  function usedPrice(w, pct) {
+    return Math.min(nicePrice(w.refPrice * pct / 100), roundTo(w.newPrice * 0.95, 500));
+  }
+
   /** Buying-test rows for this session. */
   function buyRows(session) {
     return buyWatchesFor(session.answers).map(function (w) {
-      return { id: w.id, name: w.name, newPrice: w.newPrice, usedPrice: roundTo(w.newPrice * session.buyPct / 100, 500) };
+      return { id: w.id, name: w.name, newPrice: w.newPrice, refPrice: w.refPrice, usedPrice: usedPrice(w, session.buyPct) };
     });
   }
 
@@ -340,11 +411,13 @@
   /** Drop answers to questions that are no longer visible. */
   function pruneHidden(session) {
     var a = session.answers, keep = {};
-    // If "price paid" changed after the offer was answered, the offer amount changed too:
+    // If "price paid" (or brand, or box and papers) changed after the offer was answered, the offer amount changed too:
     // clear the old offer answers so the stored answer always matches the offer shown.
+    // The offer also depends on the brand and on box and papers.
+    var offerKey = [a.paid, a.brand, a.box_papers].join('|');
     if (a.sell_answer != null) {
-      if (session.offerPaid == null) session.offerPaid = a.paid;
-      else if (session.offerPaid !== a.paid) {
+      if (session.offerPaid == null) session.offerPaid = offerKey;
+      else if (session.offerPaid !== offerKey) {
         delete a.sell_answer; delete a.sell_min_pct; session.offerPaid = null;
       }
     } else { session.offerPaid = null; }
@@ -363,11 +436,14 @@
     session.answers = keep;
   }
 
+ // Price-test answers that mean "would buy" ('yes' was the answer until 2026-12-v3).
+  var BUY_YES = ['definitely', 'probably', 'yes'];
+
   /** Simple, local "profile" for the closing insight card. Not AI; rule-based. */
   function profile(session) {
     var a = session.answers;
     var owns = a.owned_count && a.owned_count !== 'None';
-    var buyYes = a.buy_test ? Object.keys(a.buy_test).filter(function (k) { return a.buy_test[k] === 'yes'; }).length : 0;
+    var buyYes = a.buy_test ? Object.keys(a.buy_test).filter(function (k) { return BUY_YES.indexOf(a.buy_test[k]) >= 0; }).length : 0;
     var title, line;
     if (owns && ['yes', 'trade', 'either'].indexOf(a.sell_answer) >= 0 && buyYes > 0) {
       title = 'The Upgrader'; line = 'Ready to turn what you own into something better.';
@@ -424,7 +500,7 @@
       budget: a.budget || null,
       brands_wanted: a.brands_wanted || [],
       buy_test: rows.map(function (r) {
-        return { watch_id: r.id, new_price: r.newPrice, used_price: r.usedPrice, answer: (a.buy_test || {})[r.id] || null };
+        return { watch_id: r.id, new_price: r.newPrice, ref_price: r.refPrice, used_price: r.usedPrice, answer: (a.buy_test || {})[r.id] || null };
       }),
       barriers: a.barriers || [],
       convince: a.convince || [],
@@ -484,6 +560,9 @@
     sellOffer: sellOffer,
     offerWatch: offerWatch,
     buyRows: buyRows,
+    buyYes: BUY_YES,
+    usedPrice: usedPrice,
+    fairOffer: fairOffer,
     sliderLabel: sliderLabel,
     validate: validate,
     phoneNumberOk: phoneNumberOk,

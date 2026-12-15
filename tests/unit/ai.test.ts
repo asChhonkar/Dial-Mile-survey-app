@@ -83,10 +83,11 @@ function fixture(): DashboardSummary {
     signalCheck: { completed: 120, withoutProgress: 6, share: 0.05 },
     funnel: [{ step: "intro", label: "Intro", order: 1, sessions: 200, ownersOnly: false, pctOfStart: 1 }],
     sellArms: [
-      { arm: 50, n: 22, yes: 3, trade: 1, either: 1, low: 12, never: 5, accepted: 5, rate: 5 / 22, ciLow: 0.1, ciHigh: 0.43 },
-      { arm: 70, n: 48, yes: 13, trade: 6, either: 4, low: 20, never: 5, accepted: 23, rate: 23 / 48, ciLow: 0.34, ciHigh: 0.62 },
+      { arm: 85, n: 22, yes: 3, trade: 1, either: 1, low: 12, never: 5, accepted: 5, rate: 5 / 22, ciLow: 0.1, ciHigh: 0.43 },
+      { arm: 115, n: 48, yes: 13, trade: 6, either: 4, low: 20, never: 5, accepted: 23, rate: 23 / 48, ciLow: 0.34, ciHigh: 0.62 },
     ],
     sellArmsTooFew: true,
+    sellArmsEarlier: 0,
     sellMinPct: empty,
     buyTest: [],
     budget: dist(120, [
@@ -212,13 +213,13 @@ describe("mock summary is built from the real numbers", () => {
     expect(out.headline).toContain("120 completed");
     const evidence = out.findings.flatMap((f) => f.evidence).join("\n");
     expect(evidence).toContain("Completed: 120");
-    expect(evidence).toContain("50% offer: 5 of 22");
-    expect(evidence).toContain("70% offer: 23 of 48");
+    expect(evidence).toContain("85% offer: 5 of 22");
+    expect(evidence).toContain("115% offer: 23 of 48");
     expect(evidence).toContain("₹25,000–50,000");
     expect(evidence).toContain("Fear of fakes");
     expect(out.findings.find((f) => f.title.includes("sell"))?.confidence).toBe("low"); // sellArmsTooFew
-    expect(out.caveats.some((c) => c.includes("50% sell offer") && c.includes("n=22"))).toBe(true);
-    expect(out.caveats.some((c) => c.includes("70% sell offer"))).toBe(false); // n=48 >= 30
+    expect(out.caveats.some((c) => c.includes("85% sell offer") && c.includes("n=22"))).toBe(true);
+    expect(out.caveats.some((c) => c.includes("115% sell offer"))).toBe(false); // n=48 >= 30
     expect(out.caveats).toContain(PRICE_CAVEAT);
   });
 

@@ -88,9 +88,9 @@ describe("meta from survey-data.js", () => {
     expect(meta.steps[0].order).toBe(1);
   });
   it("arms, stops, watches, labels", () => {
-    expect(meta.sellPctArms).toEqual([35, 45, 55]);
-    expect(meta.buyPctArms).toEqual([55, 65, 75]);
-    expect(meta.sellMinStops).toEqual([40, 50, 60, 70, 80, 90, 100]);
+    expect(meta.sellPctArms).toEqual([85, 100, 115]);
+    expect(meta.buyPctArms).toEqual([85, 100, 115]);
+    expect(meta.sellMinStops).toEqual([30, 40, 50, 60, 70, 80, 90, 100]);
     expect(meta.paidStops[0]).toBe(10000);
     expect(meta.buyWatches.length).toBeGreaterThan(6);
     expect(meta.optionLabels.sell_answer.low).toBe("Not at this price");
@@ -153,12 +153,12 @@ describe("quality flags", () => {
 describe("sell arms, buy test, funnel, started, perDay, goal", () => {
   it("sellArms counts by arm with Wilson CI", () => {
     const arms = sellArms(fixture(), meta.sellPctArms);
-    const extra = sellArms([owner({ sell_answer: "trade" }), owner({ sell_answer: "either" }), owner({ sell_answer: "low" })], [45])[0];
+    const extra = sellArms([owner({ sell_answer: "trade" }), owner({ sell_answer: "either" }), owner({ sell_answer: "low" })], [100])[0];
     expect(extra).toMatchObject({ n: 3, yes: 0, trade: 1, either: 1, low: 1, accepted: 2, rate: 2 / 3 });
     expect(arms.map((a) => [a.arm, a.n, a.yes, a.low, a.never])).toEqual([
-      [35, 1, 1, 0, 0],
-      [45, 2, 1, 1, 0],
-      [55, 1, 0, 0, 1],
+      [85, 1, 1, 0, 0],
+      [100, 2, 1, 1, 0],
+      [115, 1, 0, 0, 1],
     ]);
     expect(arms[1].rate).toBe(0.5);
     expect(arms[1].ciLow).toBeCloseTo(0.09453, 5);
@@ -176,13 +176,18 @@ describe("sell arms, buy test, funnel, started, perDay, goal", () => {
     expect(cells).toHaveLength(meta.buyWatches.length * 3 + 2);
     expect(cells[cells.length - 1]).toMatchObject({ watchId: "seamaster", unlisted: true });
     const get = (w: string, a: number) => cells.find((c) => c.watchId === w && c.arm === a)!;
-    expect(get("prx-powermatic", 65)).toMatchObject({ n: 2, yes: 2, maybe: 0, no: 0, newPrice: 83500 });
-    expect(get("seastar-1000", 65)).toMatchObject({ n: 2, yes: 1, maybe: 1, no: 0, usedPrice: 62000 });
-    expect(get("prospex-diver", 65)).toMatchObject({ n: 2, no: 2 });
-    expect(get("seamaster", 65)).toMatchObject({ n: 1, no: 1 });
-    expect(get("prx-powermatic", 75)).toMatchObject({ n: 1, no: 1 });
-    expect(get("prx-quartz", 55)).toMatchObject({ n: 0 });
-    expect(usedPriceFor(165000, 55)).toBe(91000);
+    expect(get("prx-powermatic", 100)).toMatchObject({ n: 2, yes: 2, maybe: 0, no: 0, newPrice: 83500 });
+    expect(get("seastar-1000", 100)).toMatchObject({ n: 2, yes: 1, maybe: 1, no: 0, usedPrice: 55000, refPrice: 55000 });
+    expect(get("prospex-diver", 100)).toMatchObject({ n: 2, no: 2 });
+    expect(get("seamaster", 100)).toMatchObject({ n: 1, no: 1 });
+    expect(get("prx-powermatic", 115)).toMatchObject({ n: 1, no: 1 });
+    expect(get("prx-quartz", 85)).toMatchObject({ n: 0 });
+    expect(usedPriceFor({ newPrice: 95000, refPrice: 55000 }, 115)).toBe(63500);
+    // the dashboard prices every watch exactly as the survey does
+    for (const w of api.config.buyWatches) for (const arm of meta.buyPctArms) expect(usedPriceFor(w, arm), `${w.id} ${arm}`).toBe(api.usedPrice(w, arm));
+    // answers at price levels from earlier versions are kept apart, at the price those people saw
+    const old = buyTest([row({ buy_pct: 65, buy_test: [{ watch_id: "seiko-5", new_price: 35000, used_price: 22500, answer: "definitely" }] })], meta);
+    expect(old.find((c) => c.arm === 65)).toMatchObject({ unlisted: true, usedPrice: 22500, n: 1, yes: 1, definitely: 1 });
   });
   it("funnel: distinct sessions per step + submitted", () => {
     const rows = fixture();
@@ -281,7 +286,7 @@ describe("buildSummary on the fixture", () => {
   it("sell", () => {
     expect(s.sellArmsTooFew).toBe(true);
     expect(s.sellMinPct.base).toBe(1);
-    expect(s.sellMinPct.rows.map((r) => r.key)).toEqual(["40", "50", "60", "70", "80", "90", "100"]);
+    expect(s.sellMinPct.rows.map((r) => r.key)).toEqual(["30", "40", "50", "60", "70", "80", "90", "100"]);
     expect(s.sellMinPct.rows.find((r) => r.key === "70")).toMatchObject({ n: 1, pct: 1 });
   });
   it("market distributions", () => {
@@ -316,7 +321,8 @@ describe("buildSummary on the fixture", () => {
     expect(s.perDay).toHaveLength(4);
     expect(s.goal.completed).toBe(6);
     expect(s.options).toEqual({ srcs: ["ig"], designs: ["C"] });
-    expect(s.priceNote).toMatch(/test amounts/);
+    expect(s.priceNote).toMatch(/estimated market prices/);
+    expect(s.sellArmsEarlier).toBe(0);
   });
   it("explicit whole-set dupIds override", () => {
     const rows = fixture();

@@ -70,7 +70,7 @@ export function SellArmsCard({ className }: { className?: string }) {
       subtitle={
         s ? (
           <>
-            Offer as % of what they paid · needle = share who would sell or trade in · shaded arc = 95% Wilson interval · n ={" "}
+            Offer level as % of Dial&Mile’s estimated fair offer · needle = share who would sell or trade in · shaded arc = 95% Wilson interval · n ={" "}
             <span className="num">{fmtInt(totalN)}</span> owners who answered
           </>
         ) : null
@@ -81,7 +81,15 @@ export function SellArmsCard({ className }: { className?: string }) {
       className={className}
       priceNote
       notes={
-        s?.sellArmsTooFew ? (
+        s?.sellArmsTooFew || s?.sellArmsEarlier ? (
+          <>
+            {s.sellArmsEarlier ? (
+              <p className="text-[11px] leading-4 text-muted">
+                <span className="num">{fmtInt(s.sellArmsEarlier)}</span> answers to offers from earlier survey versions (a flat % of the
+                price paid) are not shown here.
+              </p>
+            ) : null}
+            {s.sellArmsTooFew ? (
           <p role="note" className="flex items-start gap-1.5 rounded-md border border-maybe/30 bg-maybe/10 px-2.5 py-1.5 text-xs text-maybe">
             <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -89,6 +97,8 @@ export function SellArmsCard({ className }: { className?: string }) {
               {smallArms.map((a) => `${a.arm}%: n=${a.n}`).join(", ")}). Differences between arms are not reliable yet.
             </span>
           </p>
+            ) : null}
+          </>
         ) : null
       }
       summary={`Gauges of the share of owners who would sell or trade in at each offer arm, with 95% intervals. ${arms
@@ -110,7 +120,7 @@ export function SellArmsCard({ className }: { className?: string }) {
           <li key={a.arm} className="group relative min-w-0 text-center">
             <ArmGauge arm={a} />
             <div className="num -mt-3 text-lg font-semibold leading-6 text-fg">{fmtPct(a.rate, 1)}</div>
-            <div className="mt-1 text-xs text-fg">Offer at {a.arm}%</div>
+            <div className="mt-1 text-xs text-fg">Offer at {a.arm}% of fair</div>
             <div className="num text-[11px] leading-4 text-muted">
               n = {fmtInt(a.n)} · {fmtInt(a.accepted)} accept
             </div>
@@ -119,7 +129,7 @@ export function SellArmsCard({ className }: { className?: string }) {
             </div>
             <div className="absolute bottom-full left-1/2 z-20 mb-1 hidden -translate-x-1/2 group-hover:block">
               <TooltipBox
-                title={`Offer at ${a.arm}% of price paid`}
+                title={`Offer at ${a.arm}% of the estimated fair offer`}
                 rows={[
                   { key: "r", color: VIZ.s1, label: "would sell or trade in", value: fmtPct(a.rate, 1) },
                   { key: "ci", label: "95% interval", value: a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}` },

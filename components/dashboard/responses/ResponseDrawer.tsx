@@ -16,7 +16,7 @@ import { MaskedValue, RevealButton } from "./ContactReveal";
 
 function answerTone(a: string): "yes" | "maybe" | "no" | "neutral" {
   const v = a.toLowerCase();
-  if (v.startsWith("yes")) return "yes";
+  if (v.startsWith("yes") || v.startsWith("definitely") || v.startsWith("probably")) return "yes";
   if (v.startsWith("maybe")) return "maybe";
   if (v.startsWith("no")) return "no";
   return "neutral";

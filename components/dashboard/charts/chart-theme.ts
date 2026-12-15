@@ -30,5 +30,5 @@ export const VIZ = {
 
 export const TICK_STYLE = { fill: VIZ.tick, fontSize: 11 } as const;
 
-export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Offers and pre-owned prices are test amounts, not market prices";
+export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Pre-owned prices and offers are tested around estimated market prices (mostly US evidence)";
 export const EMPTY_TEXT = "No responses match these filters";

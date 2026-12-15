@@ -303,10 +303,10 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
 .lot.done .lot-ok{transform:scale(1)}
 .lot-name{font-family:var(--serif);font-weight:500;font-size:23px;line-height:1.15;margin:12px 0 12px;letter-spacing:-.005em}
 .lot-new{font-size:14px;color:var(--muted)}
-.lot-new s{text-decoration-thickness:1px}
+.lot-facts{font-size:13px;color:var(--muted);margin-top:6px}
 .lot-used{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:15.5px;color:var(--gold-ink);font-weight:600;margin-top:3px}
-.lot-save{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;border:1px solid currentColor;padding:2px 6px;line-height:1.4}
-.ynm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.ynm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+@media (min-width:480px){.ynm{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .ynm .opt{justify-content:center;min-height:46px;padding:8px}
 .ynm .opt.on{color:var(--bg)}
 .ynm .opt::before{background:var(--ink);box-shadow:none}
@@ -686,13 +686,13 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     var v = session.answers[q.id] || {};
     var h = '<div class="lots">';
     WS.buyRows(session).forEach(function (r, i) {
-      var save = Math.round((1 - r.usedPrice / r.newPrice) * 100);
       var gid = 'lt-' + r.id;
       h += '<div class="lot' + (v[r.id] ? ' done' : '') + '" id="lot-' + r.id + '">' +
         '<div class="lot-top"><span class="lot-no">No. ' + pad(i + 1) + '</span><span class="lot-ok" aria-hidden="true"><svg viewBox="0 0 24 24">' + P.check + '</svg></span></div>' +
         '<h4 class="lot-name" id="' + gid + '">' + esc(r.name) + '</h4>' +
-        '<p class="lot-new">New: <s>' + esc(WS.formatRupees(r.newPrice)) + '</s></p>' +
-        '<p class="lot-used"><span>Certified pre-owned: ' + esc(WS.formatRupees(r.usedPrice)) + '</span><span class="lot-save">' + save + '% below new</span></p>' +
+        '<p class="lot-used"><span>Certified pre-owned: ' + esc(WS.formatRupees(r.usedPrice)) + '</span></p>' +
+        '<p class="lot-new">New in India: ' + esc(WS.formatRupees(r.newPrice)) + '</p>' +
+        '<p class="lot-facts">' + esc(WS.config.buyFacts) + '</p>' +
         '<div class="ynm" role="group" aria-labelledby="ql-' + q.id + ' ' + gid + '">';
       q.options.forEach(function (o) {
         var on = v[r.id] === o.value;
@@ -853,6 +853,16 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     'No warranty': ['6-month warranty', 'Buy-back guarantee'],
     'Don’t trust online sellers': ['See it in person in NCR', 'Reviews from real buyers', 'Pay only after inspection', '7-day return']
   };
+  /** Price-test answers counted: yes = definitely + probably. */
+  function buyCounts(v) {
+    var c = { yes: 0, definitely: 0, maybe: 0, no: 0 };
+    Object.keys(v || {}).forEach(function (k) {
+      if (WS.buyYes.indexOf(v[k]) >= 0) c.yes++;
+      if (v[k] === 'definitely') c.definitely++;
+      if (v[k] === 'maybe' || v[k] === 'no') c[v[k]]++;
+    });
+    return c;
+  }
   function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
   function insight(id) {
     var a = session.answers, v = a[id], q = findQ(id);
@@ -882,11 +892,10 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       case 'budget': return v === 'Not planning to buy' ? 'Not buying right now. Still a useful view.' : 'Next watch budget: ' + v + '.';
       case 'brands_wanted': return 'Shortlist: ' + v.join(', ') + '.';
       case 'buy_test':
-        var c = { yes: 0, maybe: 0, no: 0 }, k = Object.keys(v);
-        k.forEach(function (x) { c[v[x]]++; });
+        var c = buyCounts(v), k = Object.keys(v);
         var nw = WS.buyRows(session).length;
         if (k.length < nw) return k.length + ' of ' + nw + ' certified prices rated so far.';
-        return 'Certified prices: ' + c.yes + ' yes, ' + c.maybe + ' maybe, ' + c.no + ' no.';
+        return 'Certified prices: ' + c.yes + ' would buy (' + c.definitely + ' definitely), ' + c.maybe + ' maybe, ' + c.no + ' no.';
       case 'barriers':
         if (v.indexOf('Nothing would stop me') >= 0) return 'Nothing would stop you. Low friction.';
         return v.length + (v.length > 1 ? ' hesitations' : ' hesitation') + ' flagged, led by ' + lc(v[0]) + '.';
@@ -1059,9 +1068,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     if (a.sell_min_pct != null) add('Lowest you’d accept', WS.sliderLabel(findQ('sell_min_pct'), a.sell_min_pct, session));
     add('Next budget', a.budget);
     if (a.buy_test) {
-      var c = { yes: 0, maybe: 0, no: 0 };
-      Object.keys(a.buy_test).forEach(function (k) { c[a.buy_test[k]]++; });
-      add('Certified prices', c.yes + ' yes · ' + c.maybe + ' maybe · ' + c.no + ' no');
+      var c = buyCounts(a.buy_test);
+      add('Certified prices', c.yes + ' would buy · ' + c.maybe + ' maybe · ' + c.no + ' no');
     }
     add('Prefers to deal via', a.channel);
     return out;

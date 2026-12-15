@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { progressSchema, responseSchema } from "@/lib/schema";
 import { loadWatchSurvey, optionValue, type WatchSurveyApi } from "@/lib/survey-def";
+import { buyAnswers } from "../helpers/survey-answers";
 
 // The zod schema must accept the REAL payload that public/shared/survey-data.js
 // builds in the browser (LOCAL-BUILD-PLAN.md §7.5 unit test 1).
@@ -20,9 +21,7 @@ function opt(api: WatchSurveyApi, id: string, i: number): string {
   return optionValue(o);
 }
 
-const BUY_TEST = { seiko5: "yes", prx: "maybe", hydro: "no", seamaster: "no" };
-
-function ownerAnswers(api: WatchSurveyApi, sellAnswer: "yes" | "low" | "never") {
+function ownerAnswers(api: WatchSurveyApi, sellAnswer: "yes" | "trade" | "either" | "low" | "never") {
   const a: Record<string, unknown> = {
     city: opt(api, "city", 1),
     age: opt(api, "age", 1),
@@ -33,16 +32,16 @@ function ownerAnswers(api: WatchSurveyApi, sellAnswer: "yes" | "low" | "never") 
     box_papers: opt(api, "box_papers", 0),
     sold_before: opt(api, "sold_before", 1),
     sell_answer: sellAnswer,
-    trade_in: opt(api, "trade_in", 1),
     sell_mode: opt(api, "sell_mode", 0),
     bought_used_before: opt(api, "bought_used_before", 1),
     budget: opt(api, "budget", 1),
     brands_wanted: [opt(api, "brands_wanted", 0), opt(api, "brands_wanted", 1)],
-    buy_test: { ...BUY_TEST },
+    buy_test: buyAnswers(api, opt(api, "budget", 1)),
     barriers: [opt(api, "barriers", 0), opt(api, "barriers", 1)],
     convince: [opt(api, "convince", 0), opt(api, "convince", 2), opt(api, "convince", 4)],
     channel: opt(api, "channel", 1),
     interest: opt(api, "interest", 0),
+    whatsapp: { number: "", consent: true },
   };
   if (sellAnswer === "low") a.sell_min_pct = 2; // stop index → 60%
   return a;
@@ -62,7 +61,6 @@ describe("survey definition sanity", () => {
   it("sell_min_pct stops match the values this test expects", () => {
     const api = loadWatchSurvey();
     expect(question(api, "sell_min_pct").stops).toEqual(SELL_MIN_STOPS);
-    expect(api.config.buyWatches.map((w) => w.id)).toEqual(Object.keys(BUY_TEST));
   });
 });
 
@@ -82,14 +80,22 @@ describe("responseSchema accepts real buildPayload output", () => {
     expect(r.data.sell_min_pct).toBe(60);
     expect(r.data.sell_offer).toBe(api.sellOffer(session));
     expect(r.data.sell_offer).toBeGreaterThan(0);
-    expect(r.data.buy_test).toHaveLength(4);
-    expect(r.data.buy_test.map((b) => b.answer)).toEqual(["yes", "maybe", "no", "no"]);
+    expect(Object.fromEntries(r.data.buy_test.map((b) => [b.watch_id, b.answer]))).toEqual(buyAnswers(api, opt(api, "budget", 1)));
+    expect(r.data.buy_test.length).toBeGreaterThan(0);
     expect(r.data.brands_wanted).toHaveLength(2);
     expect(r.data.convince).toHaveLength(3);
     expect(r.data.whatsapp).toBeNull();
-    expect(r.data.consent).toBe(false);
-    expect(r.data.consent_at).toBeNull();
+    expect(r.data.consent).toBe(true);
+    expect(r.data.consent_at).not.toBeNull();
     expect(r.data.hp).toBe("");
+  });
+
+  it("owner who would trade in, or either: stored in sell_answer, trade_in stays null", () => {
+    for (const ans of ["trade", "either"] as const) {
+      const r = responseSchema.safeParse(payloadFor(ownerAnswers(loadWatchSurvey(), ans)).payload);
+      expect(r.success, JSON.stringify(r.error?.issues)).toBe(true);
+      if (r.success) expect(r.data).toMatchObject({ sell_answer: ans, trade_in: null, sell_min_pct: null });
+    }
   });
 
   it("owner who answers 'yes' (sell_min_pct null)", () => {
@@ -124,7 +130,7 @@ describe("responseSchema accepts real buildPayload output", () => {
     expect(r.data.sell_min_pct).toBeNull();
     expect(r.data.trade_in).toBeNull();
     expect(r.data.sell_mode).toBeNull();
-    expect(r.data.buy_test).toHaveLength(4);
+    expect(r.data.buy_test.length).toBeGreaterThan(0);
   });
 
   it("with WhatsApp number and consent", () => {
@@ -164,11 +170,11 @@ describe("responseSchema rejects bad input", () => {
 
   it("bad phone numbers", () => {
     for (const whatsapp of ["12345", "5876543210", "98765432100", "98765abcde"]) {
-      expect(fieldErrors({ ...base(), whatsapp, consent: true }).whatsapp, whatsapp).toBeDefined();
+      expect(fieldErrors({ ...base(), whatsapp }).whatsapp, whatsapp).toBeDefined();
     }
   });
 
-  it("sell_answer outside yes/low/never", () => {
+  it("sell_answer that is not one of the five answers", () => {
     expect(fieldErrors({ ...base(), sell_answer: "maybe" }).sell_answer).toBeDefined();
   });
 

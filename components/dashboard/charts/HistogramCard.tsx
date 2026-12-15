@@ -33,13 +33,13 @@ interface HistogramCardProps {
   baseLabel: string;
   /** Format an x-axis tick from the row (short). */
   tickLabel?: (r: CountRow) => string;
-  placeholderNote?: boolean;
+  priceNote?: boolean;
   notes?: ReactNode;
   className?: string;
 }
 
 /** Column chart over ordered stops (e.g. rupee price bands, % of price paid). */
-export function HistogramCard({ title, subtitle, pick, baseLabel, tickLabel, placeholderNote, notes, className }: HistogramCardProps) {
+export function HistogramCard({ title, subtitle, pick, baseLabel, tickLabel, priceNote, notes, className }: HistogramCardProps) {
   const { s, stateFor, common } = useSummaryView();
   const dist = s ? pick(s) : null;
   const data = (dist?.rows ?? []).map((r) => ({ ...r, tick: tickLabel ? tickLabel(r) : r.label }));
@@ -54,7 +54,7 @@ export function HistogramCard({ title, subtitle, pick, baseLabel, tickLabel, pla
       state={stateFor((d) => pick(d).base === 0)}
       {...common}
       height={HEIGHT}
-      placeholderNote={placeholderNote}
+      priceNote={priceNote}
       notes={notes}
       className={className}
       summary={mode ? `${title}. Base ${fmtInt(dist?.base ?? 0)} ${baseLabel}. Most common: ${mode.label} (${fmtInt(mode.n)}).` : undefined}

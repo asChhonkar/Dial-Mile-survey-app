@@ -2,6 +2,7 @@
  * Display formatting for the dashboard. Rates arrive as fractions 0..1 or null
  * (lib/analytics/types.ts); null renders as an em dash, never as 0.
  */
+import type { SellAnswer } from "@/lib/analytics/types";
 
 const INT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
@@ -102,8 +103,10 @@ export function fmtDay(day: string): string {
   return Number.isNaN(d.getTime()) ? day : DAY_SHORT.format(d);
 }
 
-export const SELL_ANSWER_LABEL: Record<"yes" | "low" | "never", string> = {
-  yes: "Yes, would sell",
+export const SELL_ANSWER_LABEL: Record<SellAnswer, string> = {
+  yes: "Would sell",
+  trade: "Would trade in",
+  either: "Sell or trade in",
   low: "Not at this price",
-  never: "Would never sell",
+  never: "Would keep it",
 };

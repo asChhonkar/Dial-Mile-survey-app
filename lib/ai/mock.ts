@@ -1,5 +1,5 @@
 import type { AiFinding, AiSummaryOutput, CountRow, Distribution } from "@/lib/analytics/types";
-import { PLACEHOLDER_CAVEAT, SMALL_SAMPLE_N } from "./prompt";
+import { PRICE_CAVEAT, SMALL_SAMPLE_N } from "./prompt";
 import type { AiSnapshot } from "./snapshot";
 
 /**
@@ -42,7 +42,7 @@ export function buildMockSummary(s: AiSnapshot): AiSummaryOutput {
   }
 
   if (k.completed === 0) {
-    caveats.push(PLACEHOLDER_CAVEAT);
+    caveats.push(PRICE_CAVEAT);
     return {
       headline: `${MOCK_HEADLINE_PREFIX}: no completed responses match these filters yet.`,
       findings: [],
@@ -79,10 +79,10 @@ export function buildMockSummary(s: AiSnapshot): AiSummaryOutput {
     const minN = Math.min(...arms.map((a) => a.n));
     findings.push({
       title: "Willingness to sell at each buy-back offer",
-      explanation: `Among ${k.sellOffered} watch owners who saw an offer, ${k.sellYes} said yes (${pct(k.sellYesRate)}). The highest yes-rate was at the ${best.arm}% offer (${best.yes} of ${best.n}).${
+      explanation: `Among ${k.sellOffered} watch owners who saw an offer, ${k.sellAccepted} would sell or trade in at that amount (${pct(k.sellAcceptRate)}). The highest share was at the ${best.arm}% offer (${best.accepted} of ${best.n}).${
         s.sellArmsTooFew ? " Some offer groups are too small to compare yet." : ""
       }`,
-      evidence: arms.map((a) => `${a.arm}% offer: ${a.yes} of ${a.n} said yes (${pct(a.rate)})`),
+      evidence: arms.map((a) => `${a.arm}% offer: ${a.accepted} of ${a.n} would take it (${pct(a.rate)}): ${a.yes} sell, ${a.trade} trade in, ${a.either} either`),
       confidence: s.sellArmsTooFew ? "low" : confidenceFor(minN),
     });
   }
@@ -136,10 +136,10 @@ export function buildMockSummary(s: AiSnapshot): AiSummaryOutput {
   if (k.completed < SMALL_SAMPLE_N) {
     caveats.push(`Only ${k.completed} completed responses in total (under ${SMALL_SAMPLE_N}); treat every pattern as a hint, not a result.`);
   }
-  caveats.push(PLACEHOLDER_CAVEAT);
+  caveats.push(PRICE_CAVEAT);
 
   const headlineParts = [`${k.completed} completed responses (${pct(k.completionRate)} completion)`];
-  if (k.sellOffered > 0) headlineParts.push(`${pct(k.sellYesRate)} of owners would sell at the offered price`);
+  if (k.sellOffered > 0) headlineParts.push(`${pct(k.sellAcceptRate)} of owners would sell or trade in at the offered price`);
   if (budget) headlineParts.push(`top budget "${budget.label}"`);
 
   return {
@@ -151,7 +151,7 @@ export function buildMockSummary(s: AiSnapshot): AiSummaryOutput {
       barrier
         ? `Address the top barrier ("${barrier.label}") directly in the next landing page or WhatsApp message.`
         : "Check the barriers question once more responses arrive.",
-      "Replace the placeholder watch prices with real market prices before the next survey round.",
+      "Compare the test prices with real pre-owned listings before setting any price.",
     ],
     questions_to_investigate: [
       "Does the yes-rate rise steadily with the offer, or is there a threshold price?",

@@ -33,6 +33,13 @@ export interface SurveyQuestion {
   placeholder?: string;
   defaultIndex?: number;
   lastStopSuffix?: string;
+  /** Line shown just above the question; hint under its label. */
+  lead?: string;
+  help?: string;
+  /** Slider only: label of the - / + buttons (e.g. "Rs 1,000"). */
+  fineTune?: string;
+  /** Phone question only: text beside the compulsory consent box. */
+  consentLabel?: string;
   showIf?: (answers: Record<string, unknown>) => boolean;
 }
 
@@ -48,6 +55,8 @@ export interface BuyWatch {
   id: string;
   name: string;
   newPrice: number;
+  /** Budget answers for which this watch is shown in the price test. */
+  budgets: string[];
 }
 
 export interface SurveyConfig {
@@ -82,6 +91,7 @@ export interface WatchSurveyApi {
   visibleSteps(answers: Record<string, unknown>): SurveyStep[];
   visibleQuestions(step: SurveyStep, answers: Record<string, unknown>): SurveyQuestion[];
   sellOffer(session: SurveySession): number | null;
+  offerWatch(session: SurveySession): { brand: string | null; cost: string | null };
   buyRows(session: SurveySession): { id: string; name: string; newPrice: number; usedPrice: number }[];
   sliderLabel(q: SurveyQuestion, index: number, session?: SurveySession): string;
   validate(q: SurveyQuestion, value: unknown, answers?: Record<string, unknown>): string | null;

@@ -66,11 +66,11 @@ export function SellArmsCard({ className }: { className?: string }) {
 
   return (
     <ChartCard
-      title="Would sell today: yes-rate by offer arm"
+      title="Would take the offer: sell or trade in, by offer arm"
       subtitle={
         s ? (
           <>
-            Offer as % of what they paid · needle = yes-rate · shaded arc = 95% Wilson interval · n ={" "}
+            Offer as % of what they paid · needle = share who would sell or trade in · shaded arc = 95% Wilson interval · n ={" "}
             <span className="num">{fmtInt(totalN)}</span> owners who answered
           </>
         ) : null
@@ -79,7 +79,7 @@ export function SellArmsCard({ className }: { className?: string }) {
       {...common}
       height={220}
       className={className}
-      placeholderNote
+      priceNote
       notes={
         s?.sellArmsTooFew ? (
           <p role="note" className="flex items-start gap-1.5 rounded-md border border-maybe/30 bg-maybe/10 px-2.5 py-1.5 text-xs text-maybe">
@@ -91,12 +91,13 @@ export function SellArmsCard({ className }: { className?: string }) {
           </p>
         ) : null
       }
-      summary={`Gauges of the share of owners who would sell at each offer arm, with 95% intervals. ${arms
+      summary={`Gauges of the share of owners who would sell or trade in at each offer arm, with 95% intervals. ${arms
         .map((a) => `${a.arm}%: ${fmtPct(a.rate)} of ${a.n}`)
         .join("; ")}.`}
       table={{
-        columns: ["Offer arm", "n", "Yes", "Yes-rate", "95% low", "95% high"],
-        rows: arms.map((a) => [`${a.arm}%`, fmtInt(a.n), fmtInt(a.yes), fmtPct(a.rate, 1), fmtPct(a.ciLow, 1), fmtPct(a.ciHigh, 1)]),
+        columns: ["Offer arm", "n", "Sell", "Trade in", "Either", "Not at this price", "Keep", "Accepted", "95% low", "95% high"],
+        rows: arms.map((a) => [
+          `${a.arm}%`, fmtInt(a.n), fmtInt(a.yes), fmtInt(a.trade), fmtInt(a.either), fmtInt(a.low), fmtInt(a.never), fmtPct(a.rate, 1), fmtPct(a.ciLow, 1), fmtPct(a.ciHigh, 1)]),
       }}
     >
       <ul
@@ -111,7 +112,7 @@ export function SellArmsCard({ className }: { className?: string }) {
             <div className="num -mt-3 text-lg font-semibold leading-6 text-fg">{fmtPct(a.rate, 1)}</div>
             <div className="mt-1 text-xs text-fg">Offer at {a.arm}%</div>
             <div className="num text-[11px] leading-4 text-muted">
-              n = {fmtInt(a.n)} · {fmtInt(a.yes)} yes
+              n = {fmtInt(a.n)} · {fmtInt(a.accepted)} accept
             </div>
             <div className="num text-[11px] leading-4 text-muted">
               95%: {a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}`}
@@ -120,11 +121,11 @@ export function SellArmsCard({ className }: { className?: string }) {
               <TooltipBox
                 title={`Offer at ${a.arm}% of price paid`}
                 rows={[
-                  { key: "r", color: VIZ.s1, label: "said yes", value: fmtPct(a.rate, 1) },
+                  { key: "r", color: VIZ.s1, label: "would sell or trade in", value: fmtPct(a.rate, 1) },
                   { key: "ci", label: "95% interval", value: a.ciLow === null ? "—" : `${fmtPct(a.ciLow)}–${fmtPct(a.ciHigh)}` },
                   { key: "n", label: "answered", value: fmtInt(a.n) },
                 ]}
-                footer={`Yes ${a.yes} · Not at this price ${a.low} · Never ${a.never}`}
+                footer={`Sell ${a.yes} · Trade in ${a.trade} · Either ${a.either} · Not at this price ${a.low} · Keep ${a.never}`}
               />
             </div>
           </li>

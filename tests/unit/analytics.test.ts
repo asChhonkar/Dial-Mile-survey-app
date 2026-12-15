@@ -91,11 +91,11 @@ describe("meta from survey-data.js", () => {
     expect(meta.sellPctArms).toEqual([35, 45, 55]);
     expect(meta.buyPctArms).toEqual([55, 65, 75]);
     expect(meta.sellMinStops).toEqual([40, 50, 60, 70, 80, 90, 100]);
-    expect(meta.paidStops[0]).toBe(20000);
-    expect(meta.buyWatches.map((w) => w.id)).toEqual(["seiko5", "prx", "hydro", "seamaster"]);
+    expect(meta.paidStops[0]).toBe(10000);
+    expect(meta.buyWatches.length).toBeGreaterThan(6);
     expect(meta.optionLabels.sell_answer.low).toBe("Not at this price");
     expect(meta.questionLabels.city).toBe("Where do you live?");
-    expect(meta.optionLabels.paid["1000000"]).toBe("Rs 10,00,000+");
+    expect(meta.optionLabels.paid["500000"]).toBe("Rs 5,00,000+");
     expect(meta.optionLabels.sell_min_pct["70"]).toBe("70% of what they paid");
   });
   it("brandsWantedBudgets comes from the real showIf", () => {
@@ -153,6 +153,8 @@ describe("quality flags", () => {
 describe("sell arms, buy test, funnel, started, perDay, goal", () => {
   it("sellArms counts by arm with Wilson CI", () => {
     const arms = sellArms(fixture(), meta.sellPctArms);
+    const extra = sellArms([owner({ sell_answer: "trade" }), owner({ sell_answer: "either" }), owner({ sell_answer: "low" })], [45])[0];
+    expect(extra).toMatchObject({ n: 3, yes: 0, trade: 1, either: 1, low: 1, accepted: 2, rate: 2 / 3 });
     expect(arms.map((a) => [a.arm, a.n, a.yes, a.low, a.never])).toEqual([
       [35, 1, 1, 0, 0],
       [45, 2, 1, 1, 0],
@@ -170,15 +172,16 @@ describe("sell arms, buy test, funnel, started, perDay, goal", () => {
   });
   it("buyTest by watch × arm", () => {
     const cells = buyTest(fixture(), meta);
-    expect(cells).toHaveLength(12);
+    // every current watch x arm, plus "seamaster" (an earlier version's watch) at the two arms seen
+    expect(cells).toHaveLength(meta.buyWatches.length * 3 + 2);
+    expect(cells[cells.length - 1]).toMatchObject({ watchId: "seamaster", unlisted: true });
     const get = (w: string, a: number) => cells.find((c) => c.watchId === w && c.arm === a)!;
-    expect(get("seiko5", 65)).toMatchObject({ n: 2, yes: 2, maybe: 0, no: 0, newPrice: 28000 });
-    expect(get("prx", 65)).toMatchObject({ n: 2, yes: 1, maybe: 1, no: 0, usedPrice: 47000 });
-    expect(get("hydro", 65)).toMatchObject({ n: 2, no: 2 });
+    expect(get("prx-powermatic", 65)).toMatchObject({ n: 2, yes: 2, maybe: 0, no: 0, newPrice: 83500 });
+    expect(get("seastar-1000", 65)).toMatchObject({ n: 2, yes: 1, maybe: 1, no: 0, usedPrice: 62000 });
+    expect(get("prospex-diver", 65)).toMatchObject({ n: 2, no: 2 });
     expect(get("seamaster", 65)).toMatchObject({ n: 1, no: 1 });
-    expect(get("seiko5", 75)).toMatchObject({ n: 1, no: 1 });
-    expect(get("prx", 55)).toMatchObject({ n: 0 });
-    expect(cells[0].watchName).toBe("Seiko 5 Sports Automatic");
+    expect(get("prx-powermatic", 75)).toMatchObject({ n: 1, no: 1 });
+    expect(get("prx-quartz", 55)).toMatchObject({ n: 0 });
     expect(usedPriceFor(165000, 55)).toBe(91000);
   });
   it("funnel: distinct sessions per step + submitted", () => {
@@ -260,8 +263,9 @@ describe("buildSummary on the fixture", () => {
       owners: 4,
       ownersPct: 4 / 6,
       sellOffered: 4,
-      sellYes: 2,
-      sellYesRate: 0.5,
+      sellAccepted: 2,
+      sellAcceptRate: 0.5,
+      consented: 2,
       optins: 2,
     });
     expect(s.demoCount).toBe(7);
@@ -289,7 +293,7 @@ describe("buildSummary on the fixture", () => {
     expect(s.brandsWanted.base).toBe(5); // r4 ("Not planning to buy") never saw it
     expect(s.brandsWanted.rows.find((r) => r.key === "Omega")).toMatchObject({ n: 2, pct: 0.4 });
     expect(s.paid.base).toBe(4);
-    expect(s.paid.rows.find((r) => r.key === "1000000")).toMatchObject({ n: 1, label: "Rs 10,00,000+" });
+    expect(s.paid.rows.find((r) => r.key === "500000")).toMatchObject({ n: 1, label: "Rs 5,00,000 or more" });
     expect(n(s.paid, "50000")).toBe(3);
     expect(s.barriers.base).toBe(6);
     expect(s.barriers.rows[0]).toMatchObject({ key: "Fear of fakes", n: 6, pct: 1 });
@@ -301,7 +305,8 @@ describe("buildSummary on the fixture", () => {
     expect(n(s.channelPref, "WhatsApp")).toBe(1);
     expect(s.interest.base).toBe(1);
     expect(s.sellMode.base).toBe(4);
-    expect(n(s.tradeIn, "Maybe")).toBe(4);
+    expect(n(s.sellAnswer, "yes")).toBe(2);
+    expect(s.sellAnswer.rows.map((r) => r.key)).toEqual(["yes", "trade", "either", "low", "never"]);
     expect(n(s.boughtUsedBefore, "No")).toBe(6);
     expect(n(s.budget, "Not planning to buy")).toBe(1);
     expect(s.budget.rows.slice(0, 2).map((r) => r.label)).toEqual(["Less than Rs 20k", "Rs 20k – 50k"]);
@@ -311,8 +316,7 @@ describe("buildSummary on the fixture", () => {
     expect(s.perDay).toHaveLength(4);
     expect(s.goal.completed).toBe(6);
     expect(s.options).toEqual({ srcs: ["ig"], designs: ["C"] });
-    expect(s.placeholders.pricesArePlaceholders).toBe(true);
-    expect(s.placeholders.note).toMatch(/placeholders/);
+    expect(s.priceNote).toMatch(/test amounts/);
   });
   it("explicit whole-set dupIds override", () => {
     const rows = fixture();
@@ -322,7 +326,7 @@ describe("buildSummary on the fixture", () => {
   });
   it("empty input does not throw and gives nulls", () => {
     const e = buildSummary([], [], meta, { filters: { demo: "exclude" }, demoCount: 0, options: { srcs: [], designs: [] }, now: NOW });
-    expect(e.kpis).toMatchObject({ completed: 0, started: 0, completionRate: null, medianDurationSec: null, ownersPct: null, sellYesRate: null });
+    expect(e.kpis).toMatchObject({ completed: 0, started: 0, completionRate: null, medianDurationSec: null, ownersPct: null, sellAcceptRate: null });
     expect(e.lastResponseAt).toBeNull();
     expect(e.perDay).toEqual([]);
   });
@@ -380,8 +384,8 @@ describe("detail mapping", () => {
       consent: true,
       consent_at: "2026-12-10T06:00:00.000Z",
       buy_test: [
-        { watch_id: "seiko5", new_price: 28000, used_price: 18000, answer: "yes" },
-        { watch_id: "prx", new_price: 72000, used_price: 47000, answer: null },
+        { watch_id: "seiko-5", new_price: 35000, used_price: 23000, answer: "yes" },
+        { watch_id: "prx-quartz", new_price: 44000, used_price: 28500, answer: null },
       ],
     }),
     started_at: "2026-12-10T05:55:00.000Z",
@@ -401,7 +405,7 @@ describe("detail mapping", () => {
     expect(a("interest")!.answer).toBe(NO_ANSWER);
     expect(d.answers.map((x) => x.questionId)).not.toContain("whatsapp");
     expect(d.answers.map((x) => x.questionId)).not.toContain("buy_test");
-    expect(d.buyTest[0]).toEqual({ watchId: "seiko5", watchName: "Seiko 5 Sports Automatic", newPrice: 28000, usedPrice: 18000, answer: "Yes" });
+    expect(d.buyTest[0]).toEqual({ watchId: "seiko-5", watchName: "Seiko 5 Sports automatic", newPrice: 35000, usedPrice: 23000, answer: "Yes" });
     expect(d.buyTest[1].answer).toBe(NO_ANSWER);
     // answers follow survey order
     expect(d.answers[0].questionId).toBe("city");

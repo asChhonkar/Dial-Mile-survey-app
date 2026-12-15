@@ -26,7 +26,7 @@ export function formatAnswer(q: SurveyQuestion, row: Record<string, unknown>, ap
   if (Array.isArray(v)) return v.map((x) => labelOf(q, String(x))).join(", ");
   if (q.type === "slider" && q.stops) {
     const idx = q.stops.indexOf(Number(v));
-    if (idx < 0) return String(v);
+    if (idx < 0) return q.format === "rupees" ? api.formatRupees(Number(v)) : String(v);
     const paidIdx = typeof row.paid === "number" ? api.paidStops.indexOf(row.paid) : -1;
     const session = { answers: paidIdx >= 0 ? { paid: paidIdx } : {} } as unknown as Parameters<WatchSurveyApi["sliderLabel"]>[2];
     return api.sliderLabel(q, idx, session);

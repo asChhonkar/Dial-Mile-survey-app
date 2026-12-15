@@ -281,7 +281,12 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
 .offer-k{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-ink);font-weight:500}
 .offer-v{display:flex;align-items:baseline;gap:10px;font-family:var(--serif);font-weight:500;font-size:clamp(48px,11vw,84px);line-height:1;letter-spacing:-.02em;margin:14px 0 12px;font-variant-numeric:lining-nums}
 .offer-v .cur{font-size:.42em;font-style:italic;color:var(--gold);letter-spacing:0}
-.offer-n{font-size:14px;color:var(--muted);max-width:52ch}
+.offer-n{font-size:14px;color:var(--muted);max-width:56ch}
+.has-err.ck-only .phone{border-color:var(--line-2)}
+.has-err.ck-only .chk input{outline:2px solid var(--err-line);outline-offset:2px}
+.offer-w{font-size:16px;color:var(--ink);margin:0 0 8px}
+.offer-w b{font-weight:600}
+.q-lead{font-size:17px;color:var(--ink-2);max-width:54ch;margin:0 0 18px}
 .offer-mark{position:absolute;right:-28px;top:-28px;width:130px;height:130px;opacity:.5}
 .offer-mark circle{fill:none;stroke:var(--line-2)}
 .offer-mark .dsh{stroke:var(--gold);stroke-dasharray:1 6;transform-origin:65px 65px;animation:spin 60s linear infinite}
@@ -309,6 +314,12 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
 
 /* slider */
 .sl-v{font-family:var(--serif);font-weight:500;font-size:clamp(34px,7vw,54px);line-height:1.05;letter-spacing:-.015em;margin-bottom:14px;font-variant-numeric:lining-nums;min-height:1.05em}
+.sl-fine{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.sl-fine .sl-v{margin:0;flex:1;min-width:0;text-align:center}
+.sl-step{flex:none;width:46px;height:46px;border:1px solid var(--line-3);background:var(--paper);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.sl-step:hover{border-color:var(--ink)}
+.sl-step:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.sl-step[aria-disabled=true]{opacity:.4;cursor:default}
 .range{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--p:0%}
 .range:focus{outline:none}
 .range:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
@@ -552,7 +563,6 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
   function steps() { return WS.visibleSteps(session.answers); }
   function vq(st) { return WS.visibleQuestions(st, session.answers); }
   function curStep() { return steps()[S.idx]; }
-  var NW = WS.config.buyWatches.length;
 
   /* ---------- icons ---------- */
   var P = {
@@ -609,12 +619,13 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     var v = session.answers[q.id];
     if (v == null || v === '') return false;
     if (Array.isArray(v)) return v.length > 0;
-    if (q.type === 'pricetest') return Object.keys(v).length >= NW;
-    if (q.type === 'phone') return !!v.number;
+    if (q.type === 'pricetest') return Object.keys(v).length >= WS.buyRows(session).length;
+    if (q.type === 'phone') return !!v.consent;
     return true;
   }
   function visSig() {
-    return steps().map(function (s) { return s.id + ':' + vq(s).map(function (q) { return q.id; }).join(','); }).join('|');
+    return steps().map(function (s) { return s.id + ':' + vq(s).map(function (q) { return q.id; }).join(','); }).join('|') +
+      '|' + WS.buyRows(session).map(function (w) { return w.id; }).join(','); // the price test changes with the budget
   }
   function stepFrac(st) {
     var qs = vq(st), tot = 0, done = 0;
@@ -656,11 +667,12 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
   function offerHTML(q) {
     var amt = WS.formatRupees(WS.sellOffer(session)) || '';
     var num = amt.replace(/^Rs\s*/, '');
-    var v = session.answers[q.id];
+    var v = session.answers[q.id], w = WS.offerWatch(session);
     var h = '<div class="offer"><svg class="offer-mark" viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="60"/><circle class="dsh" cx="65" cy="65" r="46"/></svg>' +
-      '<p class="offer-k" id="ok-' + q.id + '">An inspected, fair offer for your watch:</p>' +
+      '<p class="offer-k" id="ok-' + q.id + '">An inspected, fair offer for your ' + esc(w.brand || 'watch') + ':</p>' +
       '<p class="offer-v" aria-describedby="ok-' + q.id + '"><span class="cur">Rs</span><span>' + esc(num || '—') + '</span></p>' +
-      '<p class="offer-n">Based on the price band you chose. This is a research scenario, not a real offer.</p></div>';
+      '<p class="offer-w">Your most valuable watch: <b>' + esc(w.brand || 'brand not named') + '</b>, cost about <b>' + esc(w.cost || '—') + '</b>.</p>' +
+      '<p class="offer-n">Why we show this: your reaction to one sample amount tells us what price feels fair to owners. It is not a valuation or a real offer.</p></div>';
     h += '<div class="opts" role="group" aria-labelledby="ql-' + q.id + '" aria-describedby="qe-' + q.id + '">';
     q.options.forEach(function (o, i) {
       var on = v === o.value;
@@ -693,14 +705,20 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
   }
   function sliderHTML(q) {
     var v = session.answers[q.id], max = q.stops.length - 1, lab = WS.sliderLabel(q, v, session);
-    var ticks = '';
-    for (var i = 0; i <= max; i++) ticks += '<i></i>';
+    var ticks = '', nt = max > 20 ? 10 : max; // a long slider gets a plain 10-part scale
+    for (var i = 0; i <= nt; i++) ticks += '<i></i>';
     var first = q.format === 'rupees' ? WS.formatRupees(q.stops[0]) : q.stops[0] + '%';
     var last = q.format === 'rupees' ? WS.sliderLabel(q, max, session) : q.stops[max] + '%';
-    return '<p class="sl-v" id="sv-' + q.id + '" aria-hidden="true">' + esc(lab) + '</p>' +
+    var val = '<p class="sl-v" id="sv-' + q.id + '" aria-hidden="true">' + esc(lab) + '</p>';
+    if (q.fineTune) val = '<div class="sl-fine">' + fineBtn(q, -1, v <= 0) + val + fineBtn(q, 1, v >= max) + '</div>';
+    return val +
       '<input class="range" type="range" min="0" max="' + max + '" step="1" value="' + v + '" id="in-' + q.id + '" data-q="' + q.id + '" data-fk="' + q.id +
       ':r" aria-labelledby="ql-' + q.id + '" aria-describedby="qe-' + q.id + '" aria-valuetext="' + esc(lab) + '" style="--p:' + (v / max * 100) + '%">' +
       '<div class="sl-ticks" aria-hidden="true">' + ticks + '</div><div class="sl-ends" aria-hidden="true"><span>' + esc(first) + '</span><span>' + esc(last) + '</span></div>';
+  }
+  function fineBtn(q, d, off) {
+    return '<button type="button" class="sl-step" data-act="fine" data-q="' + q.id + '" data-d="' + d + '" data-fk="' + q.id + ':f' + d + '" aria-label="' +
+      esc(q.fineTune) + (d < 0 ? ' less' : ' more') + '" aria-disabled="' + !!off + '">' + (d < 0 ? '−' : '+') + '</button>';
   }
   function textHTML(q) {
     var v = session.answers[q.id] || '';
@@ -716,7 +734,7 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       '" placeholder="10-digit mobile"></div>' +
       '<p class="phone-note" id="pn-' + q.id + '">' + ic('lock') + '<span>Indian number, +91. We never share your details.</span></p>' +
       '<label class="chk"><input type="checkbox" id="ck-' + q.id + '" data-q="' + q.id + '" data-fk="' + q.id + ':c"' + (v.consent ? ' checked' : '') +
-      '><span>I agree to be contacted by Dial&amp;Mile on WhatsApp or email about early access. I can opt out anytime.</span></label>';
+      '><span>' + esc(q.consentLabel) + ' <b>(Required)</b></span></label>';
   }
   function qBlock(q, n, cls, i) {
     var body;
@@ -731,10 +749,12 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     }
     var hint = '';
     if (q.type === 'multi') { var mh = multiHint(q); hint = '<p class="q-hint' + (mh.warn ? ' warn' : '') + '" id="qh-' + q.id + '">' + esc(mh.t) + '</p>'; }
-    if (!q.required && q.type !== 'phone' && q.type !== 'multi') hint = '<p class="q-hint">Optional</p>';
+    if (q.help) hint = '<p class="q-hint">' + esc(q.help) + '</p>';
+    else if (!q.required && q.type !== 'multi') hint = '<p class="q-hint">Optional</p>';
     var err = S.errs[q.id];
     return '<section class="q q-' + q.type + (cls ? ' ' + cls : '') + (err ? ' has-err' : '') + '" id="q-' + q.id + '" data-qid="' + q.id + '" data-n="' + n +
       '" style="--i:' + (i || 0) + '" aria-labelledby="ql-' + q.id + '">' +
+      (q.lead ? '<p class="q-lead">' + esc(q.lead) + '</p>' : '') +
       '<div class="q-head"><span class="q-num" aria-hidden="true">' + n + '</span><h3 class="q-label" id="ql-' + q.id + '">' + esc(q.label) + '</h3></div>' +
       hint + '<div class="q-body">' + body + '</div>' +
       '<p class="q-err" id="qe-' + q.id + '" aria-live="polite">' + (err ? ic('alert') + '<span>' + esc(err) + '</span>' : '') + '</p></section>';
@@ -848,16 +868,15 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
         return (v === '1' ? 'One watch' : v + ' watches') + ' in your collection. Selling questions added, ' + n + ' steps in all.';
       case 'brand': return v === 'Other' ? 'Most valuable piece: a brand outside the list.' : 'Most valuable piece: ' + v + '.';
       case 'brand_other': return 'Brand noted: ' + String(v).trim() + '.';
-      case 'paid': return 'Price band near ' + WS.sliderLabel(q, v, session) + '. The selling scenario will use this.';
+      case 'paid': return 'Paid about ' + WS.sliderLabel(q, v, session) + '. The selling scenario will use this.';
       case 'bought_when': return v === 'It was a gift / inherited' ? 'A gift or an inheritance. Sentiment noted alongside price.' : 'Owned since ' + lc(v) + '.';
       case 'box_papers':
         return { 'Both': 'Full set: box and papers kept.', 'Only one': 'Partial set: box or papers kept.', 'Neither': 'Watch only, without box or papers.', 'Not sure': 'Box and papers: to be checked.' }[v];
       case 'sold_before': return v === 'Yes' ? 'You have sold a watch before.' : 'A first-time seller’s view.';
       case 'sell_answer':
         var off = WS.formatRupees(WS.sellOffer(session));
-        return { yes: 'Open to selling at ' + off + '.', low: off + ' feels low. Set your floor next.', never: 'Not for sale at any price. A keeper.' }[v];
+        return { yes: 'Open to selling at ' + off + '.', trade: 'Would trade in at ' + off + ' towards a better watch.', either: 'Open to selling or trading in at ' + off + '.', low: off + ' feels low. Set your floor next.', never: 'Not for sale at any price. A keeper.' }[v];
       case 'sell_min_pct': return 'Your floor: ' + WS.sliderLabel(q, v, session) + '.';
-      case 'trade_in': return 'Trade-in towards a better watch: ' + lc(v) + '.';
       case 'sell_mode': return v === 'Not sure' ? 'Payout preference still open.' : 'Prefers: ' + lc(v) + '.';
       case 'bought_used_before': return v === 'Yes' ? 'You have bought pre-owned before.' : 'New to buying pre-owned.';
       case 'budget': return v === 'Not planning to buy' ? 'Not buying right now. Still a useful view.' : 'Next watch budget: ' + v + '.';
@@ -865,7 +884,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       case 'buy_test':
         var c = { yes: 0, maybe: 0, no: 0 }, k = Object.keys(v);
         k.forEach(function (x) { c[v[x]]++; });
-        if (k.length < NW) return k.length + ' of ' + NW + ' certified prices rated so far.';
+        var nw = WS.buyRows(session).length;
+        if (k.length < nw) return k.length + ' of ' + nw + ' certified prices rated so far.';
         return 'Certified prices: ' + c.yes + ' yes, ' + c.maybe + ' maybe, ' + c.no + ' no.';
       case 'barriers':
         if (v.indexOf('Nothing would stop me') >= 0) return 'Nothing would stop you. Low friction.';
@@ -876,8 +896,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       case 'contact_name': return String(v).trim() ? 'Name noted. Kept private.' : null;
       case 'contact_email': return WS.validate(q, v) ? null : 'Email added for early access. Kept private.';
       case 'whatsapp':
-        if (/^[6-9]\d{9}$/.test(v.number || '') && v.consent) return 'Number added for early access. Kept private.';
-        return null;
+        if (!v.consent) return null;
+        return v.number && WS.phoneNumberOk(v) ? 'Consent noted. Number added for early access, kept private.' : 'Consent noted. You can opt out anytime.';
     }
     return null;
   }
@@ -1009,7 +1029,7 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       '<h1 class="display" id="h-intro" tabindex="-1">The future of <em>pre&#8209;owned</em> watches</h1>' +
       '<p class="dek">A short survey on buying and selling watches worth Rs 20,000 and more. As you answer, <b>Signal</b> writes a live reading of your preferences in the margin.</p>' +
       '<ul class="facts"><li>' + ic('clock') + '<span><b>About 3 minutes.</b> One question at a glance, no typing needed.</span></li>' +
-      '<li>' + ic('anon') + '<span><b>One contact detail.</b> We ask for your WhatsApp number at the end. Name and email are optional.</span></li>' +
+      '<li>' + ic('anon') + '<span><b>Contact details are optional.</b> You only need to tick a consent box at the end.</span></li>' +
       '<li>' + ic('lock') + '<span>Answers are used only for research. We never share your details.</span></li></ul>' +
       '</div><figure class="dial" aria-hidden="true">' + dialSVG() + '</figure></div>' +
       '<p class="fine">Signal is a set of simple rules running in your browser. It reflects your own answers back to you and does not value, price or authenticate watches.</p></div>' +
@@ -1019,7 +1039,7 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     var s = steps(), st = s[S.idx], last = S.idx === s.length - 1;
     return '<section class="screen step" aria-labelledby="h-step"><div class="enter">' +
       '<header class="hero"><span class="hero-num" aria-hidden="true">' + pad(S.idx + 1) + '</span><div><p class="hero-k">Section ' + ROMAN[S.idx] + '</p>' +
-      '<h2 class="hero-t" id="h-step" tabindex="-1">' + esc(st.title) + '</h2></div><p class="hero-i">' + esc(st.intro) + '</p></header>' +
+      '<h2 class="hero-t" id="h-step" tabindex="-1">' + esc(st.title) + '</h2></div>' + (st.intro ? '<p class="hero-i">' + esc(st.intro) + '</p>' : '') + '</header>' +
       '<div class="qs" id="qs">' + questionsHTML(st, null, true) + '</div>' +
       (last ? '<div class="submit-err" id="submitErr" aria-live="polite" hidden>' + ic('alert') + '<span>We couldn’t send your answers. Check your connection and try again.</span><button type="button" class="btn-ghost sm" data-act="retry">' + ic('retry') + 'Retry</button></div>' : '') +
       '</div><div class="actions"><button type="button" class="btn-back" data-act="back" aria-label="Back">' + ic('left') + '</button>' +
@@ -1096,7 +1116,7 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
         S.errs[q.id] = err;
         var e = $('qe-' + q.id), el = $('q-' + q.id);
         if (e) e.innerHTML = ic('alert') + '<span>' + esc(err) + '</span>';
-        if (el) el.classList.add('has-err');
+        if (el) { el.classList.add('has-err'); el.classList.toggle('ck-only', q.type === 'phone' && WS.phoneNumberOk(session.answers[q.id])); }
         if (!first) first = q;
       }
     });
@@ -1104,7 +1124,8 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
       var el = $('q-' + first.id);
       if (el) {
         el.scrollIntoView({ block: 'center', behavior: reduced() ? 'auto' : 'smooth' });
-        var f = el.querySelector('button, input'); if (f) f.focus({ preventScroll: true });
+        var ck = first.type === 'phone' && WS.phoneNumberOk(session.answers[first.id]) ? $('ck-' + first.id) : null;
+        var f = ck || el.querySelector('button, input'); if (f) f.focus({ preventScroll: true });
       }
       announce(first.label + ': ' + S.errs[first.id]);
       return;
@@ -1194,6 +1215,13 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     if (act === 'retry') return submit();
     if (act === 'share') return share();
     if (act === 'copy') return copyLink();
+    if (act === 'fine') {
+      var fid = b.getAttribute('data-q'), r = $('in-' + fid), nv = +r.value + +b.getAttribute('data-d');
+      if (nv < 0 || nv > +r.max) return;
+      r.value = nv; slide(r); noteAnswer(fid);
+      announce(r.getAttribute('aria-valuetext'));
+      return;
+    }
     if (b.id === 'sigToggle') {
       var open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -1202,20 +1230,25 @@ main{min-width:0;padding:28px max(var(--padx),env(safe-area-inset-right)) 28px m
     }
     if (b.hasAttribute('data-opt')) pick(b);
   });
+  /** Store and show a slider's current position. */
+  function slide(t) {
+    var id = t.getAttribute('data-q'), q = findQ(id), v = +t.value, max = q.stops.length - 1;
+    setAnswer(id, v, { noSync: true, quiet: true });
+    var lab = WS.sliderLabel(q, v, session);
+    $('sv-' + id).textContent = lab;
+    t.setAttribute('aria-valuetext', lab);
+    t.style.setProperty('--p', (v / max * 100) + '%');
+    main.querySelectorAll('[data-act="fine"][data-q="' + id + '"]').forEach(function (b) {
+      b.setAttribute('aria-disabled', String(+b.getAttribute('data-d') < 0 ? v <= 0 : v >= max));
+    });
+  }
   main.addEventListener('input', function (e) {
     var t = e.target, id = t.getAttribute('data-q'); if (!id) return;
     var q = findQ(id);
     if (t.classList.contains('range')) {
-      var v = +t.value, lab;
-      setAnswer(id, v, { noSync: true, quiet: true });
-      lab = WS.sliderLabel(q, v, session);
-      $('sv-' + id).textContent = lab;
-      t.setAttribute('aria-valuetext', lab);
-      t.style.setProperty('--p', (v / (q.stops.length - 1) * 100) + '%');
+      slide(t);
     } else if (q.type === 'text') {
       setAnswer(id, t.value.trim() ? t.value : null, { noSync: true, quiet: true });
-      // The consent box sits under the number: a change to name or email can settle its error.
-      if (S.errs.whatsapp && QMAP.whatsapp && !WS.validate(QMAP.whatsapp, session.answers.whatsapp, session.answers)) clearErr('whatsapp');
     } else if (q.type === 'phone') {
       setAnswer(id, readPhone(id), { noSync: true, quiet: true });
     }

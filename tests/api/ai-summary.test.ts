@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vites
 import Anthropic from "@anthropic-ai/sdk";
 import { GET, POST } from "@/app/api/dashboard/ai-summary/route";
 import { generateSummary, type AnthropicLike, type BetaCreateParams, type BetaMessage } from "@/lib/ai/summary";
-import { PLACEHOLDER_CAVEAT } from "@/lib/ai/prompt";
+import { PRICE_CAVEAT } from "@/lib/ai/prompt";
 import { supabaseAdmin } from "@/lib/supabase";
 import type { AiSummaryListResponse, AiSummaryPostResponse, AiSummaryRecord } from "@/lib/analytics/types";
 
@@ -89,7 +89,7 @@ describe("mock mode (AI_SUMMARY_MOCK=1)", () => {
     expect(summary.outputTokens).toBeNull();
     expect(summary.filters).toEqual({ demo: "include", design: "C" });
     expect(summary.output?.headline.startsWith("Mock summary")).toBe(true);
-    expect(summary.output?.caveats).toContain(PLACEHOLDER_CAVEAT);
+    expect(summary.output?.caveats).toContain(PRICE_CAVEAT);
 
     const row = await dbRow(summary.id);
     expect(row.status).toBe("mock");
@@ -125,7 +125,7 @@ describe("live path with a fake client (no network)", () => {
   const OUTPUT = {
     headline: "Test headline.",
     findings: [{ title: "T", explanation: "E", evidence: ["Completed: 1"], confidence: "low" }],
-    caveats: [PLACEHOLDER_CAVEAT],
+    caveats: [PRICE_CAVEAT],
     next_actions: ["A"],
     questions_to_investigate: ["Q"],
   };

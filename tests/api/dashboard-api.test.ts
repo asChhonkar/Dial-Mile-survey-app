@@ -100,14 +100,14 @@ beforeAll(async () => {
       ip_hash: IP1,
       brands_wanted: ["Omega", "Tissot"],
       buy_test: [
-        { watch_id: "seiko5", new_price: 28000, used_price: 18000, answer: "yes" },
-        { watch_id: "prx", new_price: 72000, used_price: 47000, answer: "maybe" },
+        { watch_id: "seiko-5", new_price: 35000, used_price: 23000, answer: "yes" },
+        { watch_id: "prx-quartz", new_price: 44000, used_price: 28500, answer: "maybe" },
       ],
       received_at: at(DAY, 10),
     }),
     responseRow("t2", { ip_hash: IP1, received_at: at(DAY, 11) }),
     responseRow("t3", { ...OWNER, design: "A", sell_pct: 45, sell_offer: 22500, sell_answer: "low", sell_min_pct: 70, ip_hash: IP1, received_at: at(DAY, 12) }),
-    responseRow("t4", { ip_hash: IP1, received_at: at(DAY, 13), whatsapp: null }),
+    responseRow("t4", { ip_hash: IP1, received_at: at(DAY, 13), whatsapp: null, consent: true, consent_at: at(DAY, 13) }),
     // DAY2: a speeder (20 s) who opted in
     {
       ...responseRow("t5", { consent: true, whatsapp: "9123456789", consent_at: at(DAY2, 9), ip_hash: IP2, received_at: at(DAY2, 9) }),
@@ -189,8 +189,9 @@ describe("GET /api/dashboard/summary", () => {
     expect(s.kpis.completionRate).toBeCloseTo(5 / 6, 10);
     expect(s.kpis.owners).toBe(2);
     expect(s.kpis.optins).toBe(2);
+    expect(s.kpis.consented).toBe(3); // t4 ticked the box but left no details
     expect(s.kpis.sellOffered).toBe(2);
-    expect(s.kpis.sellYes).toBe(1);
+    expect(s.kpis.sellAccepted).toBe(1);
     expect(s.kpis.medianDurationSec).toBe(120);
     expect(s.filters).toEqual({ src: "test", from: DAY, to: DAY2, demo: "include" });
     expect(s.lastResponseAt && Date.parse(s.lastResponseAt)).toBe(Date.parse(at(DAY2, 9)));
@@ -227,7 +228,7 @@ describe("GET /api/dashboard/summary", () => {
     expect(s.quality).toEqual({ speeders: 1, dupIp: 4, flagged: 5 });
     expect(s.city.rows.find((r) => r.key === "Delhi")!.n).toBe(1);
     expect(s.brandsWanted.rows.find((r) => r.key === "Omega")).toMatchObject({ n: 1, pct: 0.2 });
-    expect(s.buyTest.find((c) => c.watchId === "prx" && c.arm === 65)).toMatchObject({ n: 1, maybe: 1 });
+    expect(s.buyTest.find((c) => c.watchId === "prx-quartz" && c.arm === 65)).toMatchObject({ n: 1, maybe: 1 });
   });
 
   it("filter options and demoCount are unfiltered", async () => {
@@ -268,11 +269,11 @@ describe("GET /api/dashboard/responses", () => {
     expect(raw).not.toContain(IP1);
   });
 
-  it("q search, consent=1, sort, paging", async () => {
+  it("q search, leads=1, sort, paging", async () => {
     expect((await list(`${WINDOW}&q=dElHi`)).rows.map((r) => r.id)).toEqual([ids.t1]);
     expect((await list(`${WINDOW}&q=omega`)).rows.map((r) => r.id)).toEqual([ids.t1]); // brands_wanted
     expect((await list(`${WINDOW}&q=seiko`)).total).toBe(2); // brand of t1 and t3
-    const leads = await list(`${WINDOW}&consent=1`);
+    const leads = await list(`${WINDOW}&leads=1`);
     expect(leads.rows.map((r) => r.id).sort()).toEqual([ids.t1, ids.t5].sort());
     expect((await list(`${WINDOW}&sort=received_asc`)).rows[0].id).toBe(ids.t1);
     expect((await list(`${WINDOW}&sort=duration_asc`)).rows[0].id).toBe(ids.t5);
@@ -303,11 +304,11 @@ describe("GET /api/dashboard/responses/[id]", () => {
     const d = (await res.json()) as ResponseDetail;
     const a = (q: string) => d.answers.find((x) => x.questionId === q)!;
     expect(a("city")).toMatchObject({ question: "Where do you live?", answer: "Delhi", stepTitle: "About you" });
-    expect(a("sell_answer").answer).toBe("Yes, I’d sell");
+    expect(a("sell_answer").answer).toBe("Sell it for this amount");
     expect(a("paid").answer).toBe("Rs 50,000");
     expect(a("brands_wanted").answer).toBe("Omega, Tissot");
     expect(a("interest").answer).toBe("—");
-    expect(d.buyTest[0]).toMatchObject({ watchName: "Seiko 5 Sports Automatic", answer: "Yes" });
+    expect(d.buyTest[0]).toMatchObject({ watchName: "Seiko 5 Sports automatic", answer: "Yes" });
     expect(d.whatsapp).toBe("98xxxxxx12");
     expect(d.whatsappRevealed).toBe(false);
     expect(d.flags).toEqual(["dup_ip"]);

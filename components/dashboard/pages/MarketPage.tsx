@@ -23,7 +23,7 @@ export function MarketPage() {
           title="Price paid for their most valuable watch"
           subtitle={(d) => (
             <>
-              Rupee bands · owners · n = <span className="num">{fmtInt(d.base)}</span>
+              Each bar starts at the amount shown · owners · n = <span className="num">{fmtInt(d.base)}</span>
             </>
           )}
           pick={(s) => s.paid}
@@ -37,7 +37,7 @@ export function MarketPage() {
         <DistributionCard title="Have bought a pre-owned watch before" pick={(s) => s.boughtUsedBefore} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <DistributionCard title="Would trade in towards a better watch" pick={(s) => s.tradeIn} baseLabel="owners" />
+        <DistributionCard title="At the offer shown: sell, trade in or keep" pick={(s) => s.sellAnswer} baseLabel="owners" />
         <DistributionCard title="Preferred way to sell" pick={(s) => s.sellMode} baseLabel="owners" />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

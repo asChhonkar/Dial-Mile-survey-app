@@ -8,7 +8,7 @@ import {
   AI_SUMMARY_JSON_SCHEMA,
   aiSummaryOutputSchema,
   buildUserMessage,
-  PLACEHOLDER_CAVEAT,
+  PRICE_CAVEAT,
   SYSTEM_PROMPT,
 } from "@/lib/ai/prompt";
 import {
@@ -62,8 +62,9 @@ function fixture(): DashboardSummary {
       owners: 80,
       ownersPct: 80 / 120,
       sellOffered: 70,
-      sellYes: 28,
-      sellYesRate: 0.4,
+      sellAccepted: 28,
+      sellAcceptRate: 0.4,
+      consented: 120,
       optins: 35,
     },
     goal: {
@@ -82,8 +83,8 @@ function fixture(): DashboardSummary {
     signalCheck: { completed: 120, withoutProgress: 6, share: 0.05 },
     funnel: [{ step: "intro", label: "Intro", order: 1, sessions: 200, ownersOnly: false, pctOfStart: 1 }],
     sellArms: [
-      { arm: 50, n: 22, yes: 5, low: 12, never: 5, rate: 5 / 22, ciLow: 0.1, ciHigh: 0.43 },
-      { arm: 70, n: 48, yes: 23, low: 20, never: 5, rate: 23 / 48, ciLow: 0.34, ciHigh: 0.62 },
+      { arm: 50, n: 22, yes: 3, trade: 1, either: 1, low: 12, never: 5, accepted: 5, rate: 5 / 22, ciLow: 0.1, ciHigh: 0.43 },
+      { arm: 70, n: 48, yes: 13, trade: 6, either: 4, low: 20, never: 5, accepted: 23, rate: 23 / 48, ciLow: 0.34, ciHigh: 0.62 },
     ],
     sellArmsTooFew: true,
     sellMinPct: empty,
@@ -99,7 +100,7 @@ function fixture(): DashboardSummary {
     boxPapers: empty,
     soldBefore: empty,
     boughtUsedBefore: empty,
-    tradeIn: empty,
+    sellAnswer: empty,
     sellMode: empty,
     barriers: dist(120, [
       ["fakes", "Fear of fakes", 66],
@@ -114,7 +115,7 @@ function fixture(): DashboardSummary {
     age: empty,
     quality: { speeders: 3, dupIp: 0, flagged: 3 },
     options: { srcs: ["ig", "wa"], designs: ["A", "C"] },
-    placeholders: { pricesArePlaceholders: true, note: "Watch prices and price arms are placeholders (SURVEY-SPEC §7)" },
+    priceNote: "Offers and pre-owned prices are test amounts",
   };
 }
 
@@ -218,17 +219,17 @@ describe("mock summary is built from the real numbers", () => {
     expect(out.findings.find((f) => f.title.includes("sell"))?.confidence).toBe("low"); // sellArmsTooFew
     expect(out.caveats.some((c) => c.includes("50% sell offer") && c.includes("n=22"))).toBe(true);
     expect(out.caveats.some((c) => c.includes("70% sell offer"))).toBe(false); // n=48 >= 30
-    expect(out.caveats).toContain(PLACEHOLDER_CAVEAT);
+    expect(out.caveats).toContain(PRICE_CAVEAT);
   });
 
   it("handles zero completed responses", () => {
     const s = fixture();
-    s.kpis = { ...s.kpis, completed: 0, started: 0, sellOffered: 0, sellYes: 0, completionRate: null, sellYesRate: null };
+    s.kpis = { ...s.kpis, completed: 0, started: 0, sellOffered: 0, sellAccepted: 0, completionRate: null, sellAcceptRate: null };
     s.sellArms = [];
     const out = buildMockSummary(buildSnapshot(s));
     expect(out.headline).toContain("no completed responses");
     expect(out.findings).toHaveLength(0);
-    expect(out.caveats).toContain(PLACEHOLDER_CAVEAT);
+    expect(out.caveats).toContain(PRICE_CAVEAT);
   });
 
   it("warns about demo data when the slice contains demo rows", () => {
@@ -257,7 +258,7 @@ describe("prompt and schema", () => {
     expect(SYSTEM_PROMPT).toMatch(/Never invent/);
     expect(SYSTEM_PROMPT).toMatch(/Cite your numbers/);
     expect(SYSTEM_PROMPT).toContain("fewer than 30");
-    expect(SYSTEM_PROMPT).toContain(PLACEHOLDER_CAVEAT);
+    expect(SYSTEM_PROMPT).toContain(PRICE_CAVEAT);
     expect(SYSTEM_PROMPT).toMatch(/plain English/);
     expect(SYSTEM_PROMPT).toMatch(/not a statistician/);
   });
@@ -289,7 +290,7 @@ describe("prompt and schema", () => {
 const GOOD_OUTPUT = {
   headline: "40% of owners would sell at the offered price.",
   findings: [{ title: "Sell rate", explanation: "28 of 70 said yes.", evidence: ["Sell yes: 28 of 70 (40%)"], confidence: "medium" }],
-  caveats: [PLACEHOLDER_CAVEAT],
+  caveats: [PRICE_CAVEAT],
   next_actions: ["Collect more"],
   questions_to_investigate: ["Why?"],
 };

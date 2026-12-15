@@ -31,7 +31,7 @@ function CellTooltip({ active, payload }: TooltipContentProps) {
         { key: "m", color: VIZ.maybe, label: `Maybe (${fmtInt(c.maybe)})`, value: fmtPct(c.maybeShare) },
         { key: "x", color: VIZ.no, label: `No (${fmtInt(c.no)})`, value: fmtPct(c.noShare) },
       ]}
-      footer={`n = ${fmtInt(c.n)} · new price ${fmtRupees(c.newPrice)} (placeholder)`}
+      footer={`n = ${fmtInt(c.n)} · new price ${fmtRupees(c.newPrice)}`}
     />
   );
 }
@@ -110,7 +110,9 @@ function WatchChart({ cells }: { cells: CellDatum[] }) {
 
 export function BuyTestCard({ className }: { className?: string }) {
   const { s, stateFor, common } = useSummaryView();
-  const cells: CellDatum[] = (s?.buyTest ?? []).map((c) => ({
+  // Only the watches in today's survey are charted; answers about earlier ones are counted in the note.
+  const earlier = (s?.buyTest ?? []).filter((c) => c.unlisted).reduce((t, c) => t + c.n, 0);
+  const cells: CellDatum[] = (s?.buyTest ?? []).filter((c) => !c.unlisted).map((c) => ({
     ...c,
     name: `${c.arm}% · ${fmtRupeesCompact(c.usedPrice)} · n=${c.n}`,
     yesShare: share(c.yes, c.n),
@@ -126,16 +128,24 @@ export function BuyTestCard({ className }: { className?: string }) {
       subtitle={
         s ? (
           <>
-            Share Yes / Maybe / No for each watch × price arm (arm = % of new price) ·{" "}
+            Each person sees only watches that fit their budget · arm = % of new price ·{" "}
             <span className="num">{fmtInt(totalAnswers)}</span> answers
           </>
         ) : null
       }
-      state={stateFor((d) => d.buyTest.every((c) => c.n === 0))}
+      state={stateFor((d) => d.buyTest.every((c) => c.unlisted || c.n === 0))}
       {...common}
       height={300}
       className={className}
-      placeholderNote
+      priceNote
+      notes={
+        earlier > 0 ? (
+          <p className="text-[11px] leading-4 text-muted">
+            <span className="num">{fmtInt(earlier)}</span> answers about watches from earlier survey versions are not charted (those prices were
+            placeholders).
+          </p>
+        ) : null
+      }
       summary={`Stacked bars per watch and price arm. ${cells
         .map((c) => `${c.watchName} ${c.arm}%: ${fmtPct(c.yesShare)} yes of ${c.n}`)
         .join("; ")}.`}

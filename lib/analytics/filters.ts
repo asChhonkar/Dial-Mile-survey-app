@@ -50,13 +50,13 @@ export interface ListParams {
   pageSize: number; // 1..100
   q?: string;
   sort: ResponseSort;
-  consentOnly: boolean;
+  leadsOnly: boolean; // consented AND left contact details
 }
 
 export const DEFAULT_PAGE_SIZE = 25;
 export const MAX_PAGE_SIZE = 100;
 
-/** page / pageSize / q / sort / consent for GET /api/dashboard/responses. */
+/** page / pageSize / q / sort / leads for GET /api/dashboard/responses. */
 export function parseListParams(params: URLSearchParams): ListParams {
   const intOf = (raw: string | null): number | undefined => {
     if (raw === null || !/^\d{1,9}$/.test(raw.trim())) return undefined;
@@ -68,7 +68,7 @@ export function parseListParams(params: URLSearchParams): ListParams {
   const sortRaw = params.get("sort");
   const sort = sortRaw && (RESPONSE_SORTS as readonly string[]).includes(sortRaw) ? (sortRaw as ResponseSort) : "received_desc";
   const qRaw = (params.get("q") ?? "").trim().slice(0, 100);
-  const out: ListParams = { page, pageSize, sort, consentOnly: params.get("consent") === "1" };
+  const out: ListParams = { page, pageSize, sort, leadsOnly: params.get("leads") === "1" };
   if (qRaw) out.q = qRaw;
   return out;
 }

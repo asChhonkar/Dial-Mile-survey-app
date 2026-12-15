@@ -12,24 +12,48 @@
   'use strict';
 
   var SURVEY_CONFIG = {
-    surveyVersion: '2026-12-v2',
+    surveyVersion: '2026-12-v3',
     endpoint: '/api/response',          // e.g. '/api/response' once the backend exists
     progressEndpoint: '/api/progress',  // e.g. '/api/progress' for drop-off tracking
-    // Price-experiment arms. PLACEHOLDERS: tune after round one.
+    // Price-experiment arms: TEST POINTS, not market prices.
     sellPctArms: [35, 45, 55],   // offer shown to seller = price paid x pct
     buyPctArms: [55, 65, 75],    // certified used price = new price x pct
-    // Named watches for the buying test. NEW PRICES ARE UNVERIFIED PLACEHOLDERS.
-    // Replace with verified current India retail prices before launch.
+    // Watches for the buying test. Each person sees only the ones that fit the budget
+    // they picked. newPrice: India price read on `source` on pricesCheckedOn, for
+    // reference `ref` (the brand's own site, or Kapoor Watch, a retailer, where the
+    // brand shows none). Re-check before each survey round, and give a watch a new id
+    // if its price changes, so answers about the two prices never mix.
+    // Rolex is left out on purpose: Indian dealers list steel models ABOVE the new
+    // price, so 55-75% of new would not be believable.
+    pricesCheckedOn: '2026-12-15',
     buyWatches: [
-      { id: 'seiko5', name: 'Seiko 5 Sports Automatic', newPrice: 28000 },
-      { id: 'prx', name: 'Tissot PRX Powermatic 80', newPrice: 72000 },
-      { id: 'hydro', name: 'Longines HydroConquest', newPrice: 165000 },
-      { id: 'seamaster', name: 'Omega Seamaster Aqua Terra', newPrice: 550000 }
+      { id: 'classic-dream', name: 'Tissot Classic Dream 42mm', newPrice: 30500, ref: 'T129.410.16.013.00', source: 'tissotwatches.com', budgets: ['Less than Rs 20k'] },
+      { id: 'seiko-5', name: 'Seiko 5 Sports automatic', newPrice: 35000, ref: 'SRPE53', source: 'seikowatches.com', budgets: ['Less than Rs 20k', 'Rs 20k – 50k'] },
+      { id: 'prx-quartz', name: 'Tissot PRX 40mm quartz', newPrice: 44000, ref: 'T137.410.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 20k – 50k'] },
+      { id: 'presage-cocktail', name: 'Seiko Presage Cocktail Time', newPrice: 55000, ref: 'SRPB43J1', source: 'seikowatches.com', budgets: ['Rs 20k – 50k'] },
+      { id: 'prx-powermatic', name: 'Tissot PRX Powermatic 80', newPrice: 83500, ref: 'T137.407.11.041.00', source: 'tissotwatches.com', budgets: ['Rs 50k – 1 lakh'] },
+      { id: 'seastar-1000', name: 'Tissot Seastar 1000 Powermatic 80', newPrice: 95000, ref: 'T120.407.11.041.03', source: 'tissotwatches.com', budgets: ['Rs 50k – 1 lakh'] },
+      { id: 'prospex-diver', name: 'Seiko Prospex 1965 Diver', newPrice: 125000, ref: 'SPB453J1', source: 'seikowatches.com', budgets: ['Rs 50k – 1 lakh'] },
+      { id: 'hydroconquest', name: 'Longines HydroConquest automatic', newPrice: 225000, ref: 'L3.788.4.56.6', source: 'longines.com', budgets: ['Rs 1 – 2 lakh'] },
+      { id: 'captain-cook', name: 'Rado Captain Cook automatic', newPrice: 258500, ref: 'R32505313', source: 'rado.com', budgets: ['Rs 1 – 2 lakh'] },
+      { id: 'formula-1', name: 'TAG Heuer Formula 1 Chronograph', newPrice: 288000, ref: 'CAZ101AN.BA0842', source: 'kapoorwatch.com', budgets: ['Rs 1 – 2 lakh'] },
+      { id: 'aquaracer', name: 'TAG Heuer Aquaracer 200 automatic', newPrice: 378000, ref: 'WBP2110.BA0627', source: 'kapoorwatch.com', budgets: ['Rs 2 – 3 lakh'] },
+      { id: 'black-bay-36', name: 'Tudor Black Bay One 36', newPrice: 437200, ref: 'M79640-0001', source: 'tudorwatch.com', budgets: ['Rs 2 – 3 lakh'] },
+      { id: 'tank-must', name: 'Cartier Tank Must, large', newPrice: 454000, ref: 'CRWSTA0106', source: 'cartier.com', budgets: ['Rs 2 – 3 lakh'] },
+      { id: 'black-bay-58', name: 'Tudor Black Bay 58', newPrice: 494000, ref: 'M7939A1A0NU-0001', source: 'tudorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
+      { id: 'seamaster-300m', name: 'Omega Seamaster Diver 300M', newPrice: 690300, ref: '210.30.42.20.03.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
+      { id: 'aqua-terra', name: 'Omega Seamaster Aqua Terra', newPrice: 730200, ref: '220.10.41.21.01.001', source: 'kapoorwatch.com', budgets: ['Rs 3 – 5 lakh'] },
+      { id: 'carrera-chrono', name: 'TAG Heuer Carrera Chronograph', newPrice: 852000, ref: 'CBS2212.BA0048', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'] },
+      { id: 'santos', name: 'Cartier Santos, medium', newPrice: 870000, ref: 'CRWSSA0029', source: 'cartier.com', budgets: ['Rs 5 lakh +'] },
+      { id: 'speedmaster', name: 'Omega Speedmaster Moonwatch', newPrice: 929300, ref: '310.30.42.50.01.002', source: 'kapoorwatch.com', budgets: ['Rs 5 lakh +'] }
     ]
   };
 
-  // Price paid stops (rupees). Last stop means "10 lakh or more".
-  var PAID_STOPS = [20000, 30000, 50000, 75000, 100000, 150000, 200000, 300000, 500000, 750000, 1000000];
+  // Price paid stops (rupees): every Rs 1,000 from Rs 10,000 to Rs 5,00,000.
+  // The last stop means "5 lakh or more".
+  var PAID_MIN = 10000, PAID_MAX = 500000, PAID_STEP = 1000, PAID_DEFAULT = 75000;
+  var PAID_STOPS = [];
+  for (var rs = PAID_MIN; rs <= PAID_MAX; rs += PAID_STEP) PAID_STOPS.push(rs);
 
   // "Lowest you'd accept" stops, as % of price paid.
   var SELL_MIN_STOPS = [40, 50, 60, 70, 80, 90, 100];
@@ -37,14 +61,22 @@
   var BRANDS = ['Tissot', 'Seiko', 'Citizen', 'Casio (G-Shock / Edifice premium)', 'Rado', 'Longines',
     'TAG Heuer', 'Omega', 'Tudor', 'Rolex', 'Cartier', 'Other'];
 
+  // Budget answer that ends the buying questions.
+  var NOT_BUYING = 'Not planning to buy';
+  /** Brands and the price test are asked only once a real budget is chosen. */
+  function hasBudget(a) { return !!a.budget && a.budget !== NOT_BUYING; }
+
   /*
    * Steps and questions. type values:
    *  single   one choice            multi   several choices (exclusive option clears others)
    *  slider   stops[] index          text    short free text
-   *  offer    yes / not at price / never, with follow-up slider when "low"
-   *  pricetest  one row per watch: yes / maybe / no
-   *  phone    WhatsApp number + the consent box for all contact details. With
-   *           required: true the number must be given (see phoneRequired)
+   *  offer    sell / trade in / either / not at this price / keep, with a
+   *           follow-up slider when "low"
+   *  pricetest  one row per watch that fits the budget (buyRows): yes / maybe / no
+   *  phone    WhatsApp number (always optional) + the consent box. With
+   *           required: true the consent box must be ticked to submit
+   * lead: a line of text shown just above a question.
+   * help: a short hint under the label. fineTune: the slider gets - and + buttons.
  * A text question may set format: 'email' (checked as an email address),
  * plus inputType / inputMode / autocomplete / placeholder for the input.
    * showIf(answers) hides a question or a whole step when it returns false.
@@ -69,7 +101,8 @@
         { id: 'brand_other', type: 'text', label: 'Which brand?', required: false, maxLength: 40, placeholder: 'Type the brand',
           showIf: function (a) { return a.brand === 'Other' && a.owned_count !== 'None'; } },
         { id: 'paid', type: 'slider', label: 'Roughly what did it cost?', required: true, stops: PAID_STOPS,
-          format: 'rupees', lastStopSuffix: '+', defaultIndex: 3,
+          format: 'rupees', lastStopSuffix: '+', defaultIndex: PAID_STOPS.indexOf(PAID_DEFAULT),
+          fineTune: 'Rs 1,000', help: 'Slide to the amount, then tap − or + to change it by Rs 1,000.',
           showIf: function (a) { return a.owned_count && a.owned_count !== 'None'; } },
         { id: 'bought_when', type: 'single', label: 'When did you get it?', required: true,
           options: ['Under 1 year ago', '1–3 years ago', '3–5 years ago', 'Over 5 years ago', 'It was a gift / inherited'],
@@ -80,38 +113,42 @@
       ]
     },
     {
-      id: 'sell', title: 'Selling', intro: 'Imagine someone trusted made you a fair, inspected offer.',
+      id: 'sell', title: 'Selling', intro: '',
       // Visible until the person answers "None", so the step count never grows mid-survey.
       showIf: function (a) { return a.owned_count !== 'None'; },
       questions: [
         { id: 'sold_before', type: 'single', label: 'Have you ever sold a used watch?', required: true,
           options: ['Yes', 'No'] },
-        { id: 'sell_answer', type: 'offer', label: 'Would you sell your watch for this amount today?', required: true,
+        { id: 'sell_answer', type: 'offer', required: true,
+          lead: 'Imagine someone trusted made you a fair, inspected offer.',
+          label: 'Would you sell your watch for this amount today, or trade it in towards a better watch?',
           options: [
-            { value: 'yes', label: 'Yes, I’d sell' },
+            { value: 'yes', label: 'Sell it for this amount' },
+            { value: 'trade', label: 'Trade it in towards a better watch' },
+            { value: 'either', label: 'Either one works for me' },
             { value: 'low', label: 'Not at this price' },
-            { value: 'never', label: 'I’d never sell it' }
+            { value: 'never', label: 'Neither, I’d keep it' }
           ] },
         { id: 'sell_min_pct', type: 'slider', label: 'What is the lowest you would accept?', required: true,
           stops: SELL_MIN_STOPS, format: 'pctOfPaid', defaultIndex: 2,
           showIf: function (a) { return a.sell_answer === 'low'; } },
-        { id: 'trade_in', type: 'single', label: 'Would you trade it in towards a better watch?', required: true,
-          options: ['Yes, definitely', 'Maybe', 'No'] },
         { id: 'sell_mode', type: 'single', label: 'If you sold, which would you prefer?', required: true,
           options: ['Instant payment, lower price', 'Wait for a buyer, higher price', 'Not sure'] }
       ]
     },
     {
-      id: 'buy', title: 'Buying', intro: 'Every watch here would be inspected and certified.',
+      id: 'buy', title: 'Buying', intro: '',
       questions: [
         { id: 'bought_used_before', type: 'single', label: 'Have you ever bought a pre-owned watch?', required: true,
           options: ['Yes', 'No'] },
         { id: 'budget', type: 'single', label: 'Budget for your next watch', required: true,
-          options: ['Less than Rs 20k', 'Rs 20k – 50k', 'Rs 50k – 1 lakh', 'Rs 1 – 2 lakh', 'Rs 2 – 3 lakh', 'Rs 3 – 5 lakh', 'Rs 5 lakh +', 'Not planning to buy'] },
+          options: ['Less than Rs 20k', 'Rs 20k – 50k', 'Rs 50k – 1 lakh', 'Rs 1 – 2 lakh', 'Rs 2 – 3 lakh', 'Rs 3 – 5 lakh', 'Rs 5 lakh +', NOT_BUYING] },
         { id: 'brands_wanted', type: 'multi', label: 'Brands you’d consider (up to 3)', required: false, max: 3,
           options: BRANDS.filter(function (b) { return b !== 'Other'; }).concat(['Open to suggestions']),
-          showIf: function (a) { return a.budget !== 'Not planning to buy'; } },
+          showIf: hasBudget },
         { id: 'buy_test', type: 'pricetest', label: 'Would you buy these certified pre-owned?', required: true,
+          help: 'Picked to suit your budget. New prices were checked in India on 15 Dec 2026. Pre-owned prices are sample amounts for this survey.',
+          showIf: hasBudget,
           options: [
             { value: 'yes', label: 'Yes' },
             { value: 'maybe', label: 'Maybe' },
@@ -135,7 +172,7 @@
       ]
     },
     {
-      id: 'contact', title: 'Your contact details', intro: 'Your WhatsApp number is how we reach you for early access. Name and email are optional. No spam.',
+      id: 'contact', title: 'Your contact details', intro: 'Want early access? Leave your WhatsApp number or email. These are optional. Only the consent box is needed to submit.',
       questions: [
         { id: 'interest', type: 'single', label: 'Early access as a', required: false,
           options: ['Buyer', 'Seller', 'Both', 'Just curious'] },
@@ -143,7 +180,8 @@
           autocomplete: 'name', placeholder: 'Full name' },
         { id: 'contact_email', type: 'text', format: 'email', label: 'Email ID', required: false, maxLength: 254,
           inputType: 'email', inputMode: 'email', autocomplete: 'email', placeholder: 'name@example.com' },
-        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number', required: true }
+        { id: 'whatsapp', type: 'phone', label: 'WhatsApp number', required: true, help: 'Optional',
+          consentLabel: 'I agree that Dial&Mile may store my answers and use them for research. If I share my contact details, Dial&Mile may contact me on WhatsApp or email about early access. I can opt out anytime.' }
       ]
     }
   ];
@@ -211,9 +249,24 @@
     return roundTo(PAID_STOPS[idx] * session.sellPct / 100, 500);
   }
 
+  /** The watch the offer is about, in the person's own answers: its brand and what it cost. */
+  function offerWatch(session) {
+    var a = session.answers, i = a.paid;
+    var brand = a.brand === 'Other' ? cleanText(a.brand_other, 40) : String(a.brand || '').replace(/\s*\(.*$/, '');
+    return {
+      brand: brand || null,
+      cost: i == null ? null : formatRupees(PAID_STOPS[i]) + (i === PAID_STOPS.length - 1 ? '+' : '')
+    };
+  }
+
+  /** The watches whose price test fits this person's budget. None until a budget is chosen. */
+  function buyWatchesFor(answers) {
+    return SURVEY_CONFIG.buyWatches.filter(function (w) { return w.budgets.indexOf(answers.budget) >= 0; });
+  }
+
   /** Buying-test rows for this session. */
   function buyRows(session) {
-    return SURVEY_CONFIG.buyWatches.map(function (w) {
+    return buyWatchesFor(session.answers).map(function (w) {
       return { id: w.id, name: w.name, newPrice: w.newPrice, usedPrice: roundTo(w.newPrice * session.buyPct / 100, 500) };
     });
   }
@@ -240,35 +293,21 @@
     return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
   }
 
-  /**
-   * Is the WhatsApp number compulsory for this person? Yes when the question is
-   * required, except for someone who said they live outside India: the form
-   * accepts Indian mobile numbers only, so they could never finish the survey.
-   */
-  function phoneRequired(q, answers) {
-    return !!q.required && !(answers && answers.city === 'Outside India');
+  /** True when the number is left empty or is a valid Indian mobile number. */
+  function phoneNumberOk(value) {
+    var number = value && value.number;
+    return !number || /^[6-9]\d{9}$/.test(number);
   }
 
   /**
    * Validate a single question's answer. Returns error string or null.
-   * answers (optional): all answers so far. The phone question holds the one
-   * consent box, so with answers it also asks for consent when a name or an
-   * email was given without a number.
+   * answers: all answers so far; the price test needs them, because its watches
+   * depend on the budget.
    */
   function validate(q, value, answers) {
-    var empty = value == null || value === '' || (Array.isArray(value) && value.length === 0) ||
-      (q.type === 'pricetest' && (!value || Object.keys(value).length < SURVEY_CONFIG.buyWatches.length));
     if (q.type === 'phone') {
-      var number = value && value.number;
-      var others = !!(answers && (cleanText(answers.contact_name, 80) || cleanText(answers.contact_email, 254)));
-      var must = phoneRequired(q, answers);
-      if (!number && must) return 'Enter your WhatsApp number to continue.';
-      if (number && !/^[6-9]\d{9}$/.test(number)) return 'Enter a 10-digit Indian mobile number starting 6–9.';
-      if ((number || others) && !(value && value.consent)) {
-        if (must) return 'Please tick the consent box to continue.';
-        return others ? 'Please tick the consent box, or clear your contact details.'
-          : 'Please tick the consent box, or clear the number.';
-      }
+      if (!phoneNumberOk(value)) return 'Enter a 10-digit Indian mobile number starting 6–9, or leave it empty.';
+      if (q.required && !(value && value.consent)) return 'Please tick the consent box to submit.';
       return null;
     }
     if (q.type === 'text' && q.format === 'email') {
@@ -276,7 +315,12 @@
       if (email && !EMAIL_RE.test(email)) return 'Enter a valid email address, like name@example.com.';
       return null;
     }
-    if (q.required && empty) return q.type === 'pricetest' ? 'Answer each watch to continue.' : 'Please choose an answer.';
+    if (q.type === 'pricetest') {
+      var missing = buyWatchesFor(answers || {}).some(function (w) { return !(value && value[w.id]); });
+      return q.required && missing ? 'Answer each watch to continue.' : null;
+    }
+    var empty = value == null || value === '' || (Array.isArray(value) && value.length === 0);
+    if (q.required && empty) return 'Please choose an answer.';
     if (q.max && Array.isArray(value) && value.length > q.max) return 'Choose up to ' + q.max + '.';
     return null;
   }
@@ -307,6 +351,12 @@
     // Remember when consent was first ticked.
     if (a.whatsapp && a.whatsapp.consent) { if (!session.consentAt) session.consentAt = new Date().toISOString(); }
     else { session.consentAt = null; }
+    // The watches in the price test follow the budget: keep only answers to watches still shown.
+    if (a.buy_test) {
+      var shown = {};
+      buyWatchesFor(a).forEach(function (w) { if (a.buy_test[w.id]) shown[w.id] = a.buy_test[w.id]; });
+      if (Object.keys(shown).length) a.buy_test = shown; else delete a.buy_test;
+    }
     visibleSteps(a).forEach(function (s) {
       visibleQuestions(s, a).forEach(function (q) { if (q.id in a) keep[q.id] = a[q.id]; });
     });
@@ -319,7 +369,7 @@
     var owns = a.owned_count && a.owned_count !== 'None';
     var buyYes = a.buy_test ? Object.keys(a.buy_test).filter(function (k) { return a.buy_test[k] === 'yes'; }).length : 0;
     var title, line;
-    if (owns && (a.trade_in === 'Yes, definitely' || a.sell_answer === 'yes') && buyYes > 0) {
+    if (owns && ['yes', 'trade', 'either'].indexOf(a.sell_answer) >= 0 && buyYes > 0) {
       title = 'The Upgrader'; line = 'Ready to turn what you own into something better.';
     } else if (owns && a.sell_answer === 'never') {
       title = 'The Keeper'; line = 'Your watch is part of your story. Collectors respect that.';
@@ -339,12 +389,12 @@
     var a = session.answers;
     var offer = sellOffer(session);
     var rows = buyRows(session);
-    // Contact details are personal data: they are sent only with the consent box ticked.
+    // The consent box is compulsory and is recorded even when no contact details are given.
+    // Contact details are personal data: they are sent only with the box ticked.
     var agreed = !!(a.whatsapp && a.whatsapp.consent);
     var number = agreed && a.whatsapp.number ? a.whatsapp.number : null;
     var contactName = agreed ? (cleanText(a.contact_name, 80) || null) : null;
     var contactEmail = agreed ? (cleanText(a.contact_email, 254).toLowerCase() || null) : null;
-    var hasContact = !!(number || contactName || contactEmail);
     return {
       id: session.id,
       survey_version: session.surveyVersion,
@@ -368,7 +418,7 @@
       sell_offer: offer,
       sell_answer: a.sell_answer || null,
       sell_min_pct: a.sell_min_pct != null ? SELL_MIN_STOPS[a.sell_min_pct] : null,
-      trade_in: a.trade_in || null,
+      trade_in: null, // its own question until v2; now part of sell_answer
       sell_mode: a.sell_mode || null,
       bought_used_before: a.bought_used_before || null,
       budget: a.budget || null,
@@ -383,8 +433,8 @@
       contact_name: contactName,
       contact_email: contactEmail,
       whatsapp: number,
-      consent: hasContact,
-      consent_at: hasContact ? (session.consentAt || new Date().toISOString()) : null,
+      consent: agreed,
+      consent_at: agreed ? (session.consentAt || new Date().toISOString()) : null,
       user_agent: (global.navigator && global.navigator.userAgent || '').slice(0, 200),
       hp: session.honeypot || '' // bot trap; must be empty
     };
@@ -432,10 +482,11 @@
     visibleSteps: visibleSteps,
     visibleQuestions: visibleQuestions,
     sellOffer: sellOffer,
+    offerWatch: offerWatch,
     buyRows: buyRows,
     sliderLabel: sliderLabel,
     validate: validate,
-    phoneRequired: phoneRequired,
+    phoneNumberOk: phoneNumberOk,
     toggleMulti: toggleMulti,
     pruneHidden: pruneHidden,
     profile: profile,

@@ -15,7 +15,7 @@ import { Pagination, SearchBox, TableMessage, TableSkeleton } from "../responses
 
 export function LeadsPage() {
   const { filters } = useDashboard();
-  const p = usePagedResponses({ consentOnly: true });
+  const p = usePagedResponses({ leadsOnly: true });
   const rv = useReveal();
   const rows = p.data?.rows ?? [];
 
@@ -46,7 +46,7 @@ export function LeadsPage() {
         ) : p.isLoading ? (
           <TableSkeleton rows={6} />
         ) : rows.length === 0 ? (
-          <TableMessage kind="empty" message={p.q ? `Nothing found for “${p.q}”.` : "No one in this view has opted in yet."} />
+          <TableMessage kind="empty" message={p.q ? `Nothing found for “${p.q}”.` : "No one in this view has left contact details yet."} />
         ) : (
           <>
             <TableScroll tabIndex={0} aria-label="Leads table (scrolls sideways)" className={cn("transition-opacity", (p.isRefreshing || p.isStale) && "opacity-55")}>

@@ -4,16 +4,17 @@ import { describe, expect, it } from "vitest";
 import { responseSchema } from "@/lib/schema";
 import { loadWatchSurvey, optionValue, type SurveyQuestion, type WatchSurveyApi } from "@/lib/survey-def";
 import { maskEmail, maskName } from "@/lib/analytics/mask";
-import { toListRow } from "@/lib/analytics/aggregate";
+import { isLead, toListRow } from "@/lib/analytics/aggregate";
 import { buildDetail } from "@/lib/analytics/detail";
 import { buildExportCsv, EXPORT_COLUMNS, LEADS_EXTRA_COLUMNS } from "@/lib/analytics/csv";
 import { deepScrub, isBlockedKey } from "@/lib/ai/snapshot";
 import { generateSeed } from "@/scripts/seed-lib";
+import { buyAnswers } from "../helpers/survey-answers";
 import { row } from "../fixtures/analytics-fixture";
 
-// The last step: the WhatsApp number is required (founder's ruling, 14 Dec 2026),
-// name and email are optional. All three sit under one consent box and are
-// treated as personal data everywhere on the dashboard.
+// The last step: the consent box is compulsory; name, email and WhatsApp number are
+// all optional (founder's ruling, 15 Dec 2026, replacing "number is required").
+// The three contact fields are treated as personal data everywhere on the dashboard.
 
 function question(api: WatchSurveyApi, id: string): SurveyQuestion {
   for (const s of api.steps) for (const q of s.questions) if (q.id === id) return q;
@@ -31,7 +32,7 @@ function payloadWith(contact: Record<string, unknown>) {
     owned_count: "None",
     bought_used_before: first(api, "bought_used_before"),
     budget: first(api, "budget"),
-    buy_test: { seiko5: "yes", prx: "maybe", hydro: "no", seamaster: "no" },
+    buy_test: buyAnswers(api, first(api, "budget")),
     barriers: [first(api, "barriers")],
     convince: [first(api, "convince")],
     channel: first(api, "channel"),
@@ -49,7 +50,7 @@ describe("the form's last step", () => {
   it("is still the 'contact' step and now asks name, email, then the number", () => {
     expect(step.id).toBe("contact");
     expect(step.questions.map((q) => q.id)).toEqual(["interest", "contact_name", "contact_email", "whatsapp"]);
-    // Only the WhatsApp number is compulsory; interest, name and email stay optional.
+    // "required" on the phone question means its consent box, not the number.
     expect(step.questions.filter((q) => q.required).map((q) => q.id)).toEqual(["whatsapp"]);
     expect(question(api, "contact_email")).toMatchObject({ type: "text", format: "email", inputType: "email", autocomplete: "email" });
     expect(question(api, "contact_name")).toMatchObject({ type: "text", autocomplete: "name" });
@@ -65,28 +66,27 @@ describe("the form's last step", () => {
     }
   });
 
-  it("needs the WhatsApp number, in a valid format, with the consent box ticked", () => {
+  it("needs only the consent box: the number is optional for everyone", () => {
     const q = question(api, "whatsapp");
-    for (const answers of [{}, { contact_name: "Asha" }, { contact_email: "asha@example.com" }]) {
-      expect(api.validate(q, undefined, answers)).toMatch(/WhatsApp number/);
-      expect(api.validate(q, { number: "", consent: true }, answers)).toMatch(/WhatsApp number/);
+    for (const answers of [{}, { contact_name: "Asha" }, { city: "Delhi" }, { city: "Outside India" }]) {
+      for (const v of [undefined, { number: "", consent: false }, { number: "9876543210", consent: false }]) {
+        expect(api.validate(q, v, answers)).toMatch(/consent/i);
+      }
+      expect(api.validate(q, { number: "", consent: true }, answers)).toBeNull();
+      expect(api.validate(q, { number: "9876543210", consent: true }, answers)).toBeNull();
     }
-    expect(api.validate(q, { number: "12345", consent: true }, {})).toMatch(/10-digit/);
-    expect(api.validate(q, { number: "9876543210", consent: false }, {})).toMatch(/consent/i);
-    expect(api.validate(q, { number: "9876543210", consent: true }, {})).toBeNull();
-    expect(api.validate(q, { number: "9876543210", consent: true }, { contact_name: "Asha" })).toBeNull();
   });
 
-  it("does not demand an Indian number from someone who lives outside India", () => {
+  it("checks the number's format only when one was typed", () => {
     const q = question(api, "whatsapp");
-    const abroad = { city: "Outside India" };
-    expect(question(api, "city").options!.map(optionValue)).toContain(abroad.city);
-    expect(api.validate(q, undefined, abroad)).toBeNull();
-    // what they do give is still checked, and still needs consent
-    expect(api.validate(q, { number: "12345", consent: true }, abroad)).toMatch(/10-digit/);
-    expect(api.validate(q, { number: "9876543210", consent: false }, abroad)).toMatch(/consent/i);
-    expect(api.validate(q, undefined, { ...abroad, contact_name: "Asha" })).toMatch(/consent/i);
-    expect(api.validate(q, { number: "", consent: true }, { ...abroad, contact_name: "Asha" })).toBeNull();
+    expect(api.validate(q, { number: "12345", consent: true }, {})).toMatch(/10-digit/);
+    expect(api.validate(q, { number: "5876543210", consent: true }, {})).toMatch(/10-digit/);
+  });
+
+  it("the consent text names the brand and both uses", () => {
+    expect(question(api, "whatsapp").consentLabel).toMatch(/Dial&Mile/);
+    expect(question(api, "whatsapp").consentLabel).toMatch(/research/);
+    expect(question(api, "whatsapp").consentLabel).toMatch(/opt out/);
   });
 });
 
@@ -113,15 +113,19 @@ describe("buildPayload + responseSchema", () => {
   it("sends no contact details at all without consent", () => {
     const p = payloadWith({ contact_name: "Asha", contact_email: "asha@example.com", whatsapp: { number: "9876543210", consent: false } });
     expect(p).toMatchObject({ contact_name: null, contact_email: null, whatsapp: null, consent: false, consent_at: null });
-    expect(responseSchema.safeParse(p).success).toBe(true);
+    expect(responseSchema.safeParse(p).success).toBe(false); // and the server refuses the response
   });
 
-  it("consent ticked but nothing typed is not a lead", () => {
+  it("consent ticked but nothing typed: consent is recorded, and it is not a lead", () => {
     const p = payloadWith({ whatsapp: { number: "", consent: true } });
-    expect(p).toMatchObject({ contact_name: null, contact_email: null, whatsapp: null, consent: false, consent_at: null });
+    expect(p).toMatchObject({ contact_name: null, contact_email: null, whatsapp: null, consent: true });
+    expect(typeof p.consent_at).toBe("string");
+    expect(responseSchema.safeParse(p).success).toBe(true);
+    expect(isLead(row({ consent: true, consent_at: "2026-12-15T00:00:00Z" }))).toBe(false);
+    expect(isLead(row({ consent: true, consent_at: "2026-12-15T00:00:00Z", contact_email: "a@b.in" }))).toBe(true);
   });
 
-  const base = () => payloadWith({});
+  const base = () => payloadWith({ whatsapp: { number: "", consent: true } });
 
   it("server: a payload without the two keys (older cached form) is accepted as null", () => {
     const p = { ...base() };
@@ -138,8 +142,8 @@ describe("buildPayload + responseSchema", () => {
     if (r.success) expect(r.data).toMatchObject({ contact_name: null, contact_email: "a@b.in" });
   });
 
-  it("server: a name or an email without consent is refused", () => {
-    for (const extra of [{ contact_name: "Asha" }, { contact_email: "asha@example.com" }]) {
+  it("server: any response without consent is refused, with or without contact details", () => {
+    for (const extra of [{}, { contact_name: "Asha" }, { contact_email: "asha@example.com" }]) {
       const r = responseSchema.safeParse({ ...base(), ...extra, consent: false, consent_at: null });
       expect(r.success).toBe(false);
       if (!r.success) expect(r.error.issues.some((i) => i.path[0] === "consent")).toBe(true);
@@ -246,7 +250,7 @@ describe("AI summary snapshot", () => {
 
 describe("demo data", () => {
   const data = generateSeed({ now: new Date() });
-  const leads = data.responses.filter((r) => r.consent);
+  const leads = data.responses.filter((r) => r.whatsapp);
 
   it("demo leads get obviously fake contact details tied to their fake number", () => {
     expect(leads.length).toBeGreaterThan(50);
@@ -259,8 +263,9 @@ describe("demo data", () => {
     expect(leads.some((r) => r.contact_email !== null)).toBe(true);
   });
 
-  it("people who did not opt in have none", () => {
-    for (const r of data.responses.filter((x) => !x.consent)) {
+  it("everyone consented; people who left no number have no other details", () => {
+    expect(data.responses.every((r) => r.consent && typeof r.consent_at === "string")).toBe(true);
+    for (const r of data.responses.filter((x) => !x.whatsapp)) {
       expect(r.contact_name ?? null).toBeNull();
       expect(r.contact_email ?? null).toBeNull();
     }

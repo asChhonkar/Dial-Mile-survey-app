@@ -20,6 +20,7 @@ import type {
   ResponseListRow,
   ResponseRow,
   ResponseSort,
+  SellAnswer,
   SellArm,
   SurveyMeta,
 } from "./types";
@@ -30,7 +31,9 @@ export const SPEEDER_SEC = 45; // duration_sec < 45 → speeder (§7.4)
 export const DUP_IP_MAX_PER_DAY = 3; // > 3 responses from one ip_hash on one IST day → dup_ip (§7.4)
 export const TOO_FEW_N = 30; // sell arm n < 30 → "too few to compare" (§8.1)
 export const GOAL = { target: 1000, paceLow: 800, paceHigh: 1000, windowDays: 30 } as const;
-export const PLACEHOLDER_NOTE = "Watch prices and price arms are placeholders (SURVEY-SPEC §7)";
+export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Offers and pre-owned prices are test amounts, not market prices";
+/** Lower bounds (rupees) of the "price paid" chart bands. The slider moves in Rs 1,000 steps, far too fine to chart. */
+export const PAID_BANDS = [10_000, 25_000, 50_000, 75_000, 100_000, 150_000, 200_000, 300_000, 400_000, 500_000] as const;
 /** Same rule as the v_daily view and the survey's showIf: an owner owns something other than 'None'. */
 export const NO_WATCH = "None";
 
@@ -155,23 +158,50 @@ export function brandBucket(brand: string | null): string | null {
   return /^Other:/.test(brand) ? "Other" : brand;
 }
 
+/** Rupees paid → key (lower bound) of its band. Below the first band counts in the first. */
+export function paidBand(paid: number | null): string | null {
+  if (paid === null) return null;
+  let key: number = PAID_BANDS[0];
+  for (const b of PAID_BANDS) if (paid >= b) key = b;
+  return String(key);
+}
+
+const inr = (n: number) => `Rs ${n.toLocaleString("en-IN")}`;
+const PAID_BAND_LABELS: Record<string, string> = Object.fromEntries(
+  PAID_BANDS.map((b, i) => [String(b), i === PAID_BANDS.length - 1 ? `${inr(b)} or more` : `${inr(b)} – ${inr(PAID_BANDS[i + 1] - 1)}`])
+);
+
+/** Someone we may contact: ticked consent and left at least one contact detail. */
+export function isLead(r: Pick<ResponseRow, "consent" | "contact_name" | "contact_email" | "whatsapp">): boolean {
+  return r.consent && hasContact(r);
+}
+
+export function hasContact(r: Pick<ResponseRow, "contact_name" | "contact_email" | "whatsapp">): boolean {
+  return !!(r.whatsapp || r.contact_email || r.contact_name);
+}
+
 // ---------------- sell arms / buy test ----------------
 
+/** Answers that accept the amount shown, whether as cash or as trade-in value. */
+const ACCEPTS: ReadonlySet<SellAnswer> = new Set<SellAnswer>(["yes", "trade", "either"]);
+
 export function sellArms(rows: readonly ResponseRow[], arms: readonly number[]): SellArm[] {
-  const m = new Map<number, { n: number; yes: number; low: number; never: number }>();
-  for (const a of arms) m.set(a, { n: 0, yes: 0, low: 0, never: 0 });
+  const empty = () => ({ n: 0, yes: 0, trade: 0, either: 0, low: 0, never: 0, accepted: 0 });
+  const m = new Map<number, ReturnType<typeof empty>>();
+  for (const a of arms) m.set(a, empty());
   for (const r of rows) {
     if (r.sell_answer === null || r.sell_answer === undefined || r.sell_pct === null) continue;
-    const c = m.get(r.sell_pct) ?? { n: 0, yes: 0, low: 0, never: 0 };
+    const c = m.get(r.sell_pct) ?? empty();
     c.n += 1;
     c[r.sell_answer] += 1;
+    if (ACCEPTS.has(r.sell_answer)) c.accepted += 1;
     m.set(r.sell_pct, c);
   }
   return [...m.entries()]
     .sort((a, b) => a[0] - b[0])
     .map(([arm, c]) => {
-      const ci = wilson(c.yes, c.n);
-      return { arm, ...c, rate: ratio(c.yes, c.n), ciLow: ci.low, ciHigh: ci.high };
+      const ci = wilson(c.accepted, c.n);
+      return { arm, ...c, rate: ratio(c.accepted, c.n), ciLow: ci.low, ciHigh: ci.high };
     });
 }
 
@@ -355,7 +385,7 @@ export function buildSummary(
   const started = startedSessions(rows, progress);
   const owners = rows.filter(isOwner);
   const offered = rows.filter((r) => r.sell_answer !== null && r.sell_answer !== undefined);
-  const sellYes = offered.filter((r) => r.sell_answer === "yes").length;
+  const sellAccepted = offered.filter((r) => ACCEPTS.has(r.sell_answer!)).length;
 
   let lastResponseAt: string | null = null;
   for (const r of rows) if (lastResponseAt === null || Date.parse(r.received_at) > Date.parse(lastResponseAt)) lastResponseAt = r.received_at;
@@ -405,9 +435,10 @@ export function buildSummary(
       owners: owners.length,
       ownersPct: ratio(owners.length, completed),
       sellOffered: offered.length,
-      sellYes,
-      sellYesRate: ratio(sellYes, offered.length),
-      optins: rows.filter((r) => r.consent).length,
+      sellAccepted,
+      sellAcceptRate: ratio(sellAccepted, offered.length),
+      consented: rows.filter((r) => r.consent).length,
+      optins: rows.filter(isLead).length,
     },
     goal: goalTracker(rows, today, opts.filters.to),
     perDay: perDay(rows, started, opts.filters, today),
@@ -431,13 +462,13 @@ export function buildSummary(
       { order: O["brands_wanted"], labels: L["brands_wanted"] }
     ),
     paid: distribution(
-      rows.map((r) => (r.paid === null ? null : String(r.paid))),
-      { order: O["paid"], labels: L["paid"] }
+      rows.map((r) => paidBand(r.paid)),
+      { order: PAID_BANDS.map(String), labels: PAID_BAND_LABELS }
     ),
     boxPapers: single("box_papers"),
     soldBefore: single("sold_before"),
     boughtUsedBefore: single("bought_used_before"),
-    tradeIn: single("trade_in"),
+    sellAnswer: single("sell_answer"),
     sellMode: single("sell_mode"),
     barriers: multiDistribution(
       answeredBarriers.map((r) => r.barriers),
@@ -457,7 +488,7 @@ export function buildSummary(
     age: single("age"),
     quality: { speeders, dupIp: dup, flagged },
     options: opts.options,
-    placeholders: { pricesArePlaceholders: true, note: PLACEHOLDER_NOTE },
+    priceNote: PRICE_NOTE,
   };
 }
 
@@ -515,6 +546,7 @@ export function toListRow(r: ResponseRow, dupIds: ReadonlySet<string>): Response
     budget: r.budget,
     sellAnswer: r.sell_answer,
     consent: r.consent,
+    hasContact: hasContact(r),
     consentAt: r.consent_at,
     interest: r.interest,
     nameMasked: maskName(r.contact_name),

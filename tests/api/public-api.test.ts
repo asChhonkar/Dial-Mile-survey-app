@@ -6,6 +6,7 @@ import { GET as getHealth } from "@/app/api/health/route";
 import { supabaseAdmin } from "@/lib/supabase";
 import { hashIp } from "@/lib/guard";
 import { loadWatchSurvey, optionValue, type WatchSurveyApi } from "@/lib/survey-def";
+import { buyAnswers } from "../helpers/survey-answers";
 
 // Integration tests for the public API (LOCAL-BUILD-PLAN.md §7.2), calling the
 // route handlers directly against the real local Supabase.
@@ -57,12 +58,11 @@ function makePayload(over: Record<string, unknown> = {}): Record<string, unknown
     sold_before: opt(api, "sold_before", 1),
     sell_answer: "low",
     sell_min_pct: 2,
-    trade_in: opt(api, "trade_in", 1),
     sell_mode: opt(api, "sell_mode", 0),
     bought_used_before: opt(api, "bought_used_before", 1),
     budget: opt(api, "budget", 1),
     brands_wanted: [opt(api, "brands_wanted", 0), opt(api, "brands_wanted", 1)],
-    buy_test: { seiko5: "yes", prx: "maybe", hydro: "no", seamaster: "no" },
+    buy_test: buyAnswers(api, opt(api, "budget", 1)),
     barriers: [opt(api, "barriers", 0), opt(api, "barriers", 1)],
     convince: [opt(api, "convince", 0), opt(api, "convince", 2), opt(api, "convince", 4)],
     channel: opt(api, "channel", 1),
@@ -181,8 +181,8 @@ describe("POST /api/response", () => {
     expect(row.barriers).toEqual(p.barriers);
     expect(row.convince).toEqual(p.convince);
     expect(Array.isArray(row.convince)).toBe(true);
-    // jsonb buy_test: 4 objects
-    expect(row.buy_test).toHaveLength(4);
+    // jsonb buy_test: one object per watch shown for the budget
+    expect((row.buy_test as unknown[]).length).toBeGreaterThan(0);
     expect(row.buy_test).toEqual(p.buy_test);
     for (const b of row.buy_test as Record<string, unknown>[]) {
       expect(Object.keys(b).sort()).toEqual(["answer", "new_price", "used_price", "watch_id"]);
@@ -240,6 +240,30 @@ describe("POST /api/response", () => {
     expect((await sendResponse(emailOnly)).status).toBe(200);
     const [b] = await rowsById(String(emailOnly.id));
     expect(b).toMatchObject({ contact_name: null, contact_email: "only.email@example.com", whatsapp: null, consent: true });
+  });
+
+  it("consent alone (no contact details) is stored with its time", async () => {
+    const p = makePayload({ whatsapp: null });
+    expect((await sendResponse(p)).status).toBe(200);
+    const [r] = await rowsById(String(p.id));
+    expect(r).toMatchObject({ whatsapp: null, contact_name: null, contact_email: null, consent: true });
+    expect(r.consent_at).not.toBeNull();
+  });
+
+  it("no consent → 422 even with no contact details, nothing stored", async () => {
+    const p = makePayload({ whatsapp: null, consent: false, consent_at: null });
+    const res = await sendResponse(p);
+    expect(res.status).toBe(422);
+    expect((await res.json()).fields.consent).toBeDefined();
+    expect(await rowsById(String(p.id))).toHaveLength(0);
+  });
+
+  it("trade-in answers are accepted by the database", async () => {
+    for (const sell_answer of ["trade", "either"]) {
+      const p = makePayload({ sell_answer, sell_min_pct: null });
+      expect((await sendResponse(p)).status).toBe(200);
+      expect((await rowsById(String(p.id)))[0].sell_answer).toBe(sell_answer);
+    }
   });
 
   it("name or email without consent → 422 with fields.consent, nothing stored", async () => {

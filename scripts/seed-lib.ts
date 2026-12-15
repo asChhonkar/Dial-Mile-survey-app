@@ -205,19 +205,19 @@ const BRAND_W: Record<string, number> = {
   Other: 4,
 };
 const BRAND_TIER: Record<string, [number, number]> = {
-  // paid-slider index range [lo, hi] by brand
-  Tissot: [1, 4],
-  Seiko: [0, 3],
-  Citizen: [0, 3],
-  "Casio (G-Shock / Edifice premium)": [0, 2],
-  Other: [0, 4],
-  Rado: [2, 5],
-  Longines: [3, 6],
-  "TAG Heuer": [4, 7],
-  Omega: [6, 9],
-  Tudor: [6, 8],
-  Rolex: [7, 10],
-  Cartier: [7, 10],
+  // price paid range [lo, hi] in rupees by brand
+  Tissot: [25_000, 110_000],
+  Seiko: [15_000, 75_000],
+  Citizen: [12_000, 60_000],
+  "Casio (G-Shock / Edifice premium)": [10_000, 50_000],
+  Other: [15_000, 120_000],
+  Rado: [60_000, 250_000],
+  Longines: [90_000, 300_000],
+  "TAG Heuer": [110_000, 400_000],
+  Omega: [250_000, 500_000],
+  Tudor: [200_000, 450_000],
+  Rolex: [400_000, 600_000],
+  Cartier: [250_000, 600_000],
 };
 const OTHER_BRANDS = ["Hamilton", "Oris", "Fossil Automatic", "Frederique Constant", "Mido", "Titan Edge Ceramic"];
 const BUDGET_W: Record<string, number> = {
@@ -240,7 +240,9 @@ const BUDGET_MAX: Record<string, number> = {
   "Rs 5 lakh +": 5_000_000,
   "Not planning to buy": 40_000,
 };
-const WATCH_BASE_YES: Record<string, number> = { seiko5: 0.5, prx: 0.46, hydro: 0.34, seamaster: 0.2 };
+const WATCH_BASE_YES: Record<string, number> = {
+  "seiko-5": 0.5, "prx-quartz": 0.48, "prx-powermatic": 0.46, hydroconquest: 0.34, "seamaster-300m": 0.3, speedmaster: 0.28,
+};
 const SELL_YES: Record<number, number> = { 35: 0.22, 45: 0.36, 55: 0.5 };
 const BARRIER_W: Record<string, number> = {
   "Fear of fakes": 70,
@@ -320,8 +322,11 @@ function answerQuestion(
     case "brand_other":
       return pick(rng, OTHER_BRANDS).slice(0, q.maxLength ?? 40);
     case "paid": {
-      const [lo, hi] = BRAND_TIER[String(a.brand)] ?? [1, 5];
-      return sliderIndex(rng, q, lo, hi, 0.2);
+      const [lo, hi] = BRAND_TIER[String(a.brand)] ?? [20_000, 150_000];
+      // Slider position of a rupee amount; anything above the top stop lands on "5 lakh or more".
+      const stops = q.stops ?? [];
+      const at = (rs: number) => Math.max(0, stops.findIndex((v, i) => v >= rs || i === stops.length - 1));
+      return sliderIndex(rng, q, at(lo), at(int(rng, lo, hi)), 0.1);
     }
     case "bought_when":
       return pickOption(rng, q, [18, 34, 22, 16, 10]);
@@ -330,10 +335,10 @@ function answerQuestion(
     case "sold_before":
       return pickOption(rng, q, { Yes: 24, No: 76 });
     case "sell_answer": {
-      // Yes-rate rises with the offer arm (35 → 45 → 55), plus per-person noise.
+      // Acceptance (sell / trade in / either) rises with the offer arm (35 → 45 → 55), plus per-person noise.
       const pYes = (SELL_YES[s.sellPct] ?? 0.33) + (rng() - 0.5) * 0.08;
       const r = rng();
-      if (r < pYes) return "yes";
+      if (r < pYes) return weighted(rng, [["yes", 48], ["trade", 30], ["either", 22]] as const);
       if (r < pYes + 0.18) return "never";
       return "low";
     }
@@ -345,15 +350,13 @@ function answerQuestion(
       const span = stops.length - 1 - firstAbove;
       return firstAbove + Math.min(span, Math.floor(rng() * rng() * (span + 1)));
     }
-    case "trade_in":
-      return pickOption(rng, q, a.sell_answer === "never" ? [10, 30, 60] : [36, 42, 22]);
     case "sell_mode":
       return pickOption(rng, q, [34, 46, 20]);
     case "bought_used_before":
       return pickOption(rng, q, p.owner ? { Yes: 28, No: 72 } : { Yes: 12, No: 88 });
     case "budget": {
       const w = { ...BUDGET_W };
-      if (p.owner && Number(a.paid ?? 0) >= 6) {
+      if (p.owner && (W.paidStops[Number(a.paid ?? 0)] ?? 0) >= 200_000) {
         w["Rs 2 – 3 lakh"] += 10;
         w["Rs 3 – 5 lakh"] += 8;
         w["Rs 5 lakh +"] += 5;
@@ -400,7 +403,8 @@ function answerQuestion(
       return pickOption(rng, q, p.owner ? [30, 22, 34, 14] : [52, 4, 14, 30]);
     case "whatsapp": {
       const pOpt = a.interest === "Just curious" ? 0.12 : a.interest == null ? 0.15 : 0.44;
-      if (!chance(rng, pOpt)) return undefined;
+      // Everyone ticks the compulsory consent box; only some leave a number.
+      if (!chance(rng, pOpt)) return { number: "", consent: true };
       // Fake but valid-format numbers (^[6-9]\d{9}$): 99999 + 5 random digits.
       return { number: "99999" + String(int(rng, 0, 99999)).padStart(5, "0"), consent: true };
     }

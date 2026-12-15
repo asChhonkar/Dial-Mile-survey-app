@@ -30,5 +30,5 @@ export const VIZ = {
 
 export const TICK_STYLE = { fill: VIZ.tick, fontSize: 11 } as const;
 
-export const PLACEHOLDER_NOTE = "Watch prices and price arms are placeholders (SURVEY-SPEC §7)";
+export const PRICE_NOTE = "New prices checked in India on 15 Dec 2026. Offers and pre-owned prices are test amounts, not market prices";
 export const EMPTY_TEXT = "No responses match these filters";

@@ -4,7 +4,7 @@ import { parseFilters, parseListParams } from "@/lib/analytics/filters";
 import { dbError, json } from "@/lib/analytics/http";
 import { loadResponsesPage } from "@/lib/analytics/server";
 
-// GET /api/dashboard/responses?page=&pageSize=&q=&sort=&consent=1 + shared filters.
+// GET /api/dashboard/responses?page=&pageSize=&q=&sort=&leads=1 + shared filters.
 // WhatsApp is always masked here; ip_hash and the raw number never leave the server.
 export async function GET(request: Request) {
   const blocked = localOnlyResponse(request);

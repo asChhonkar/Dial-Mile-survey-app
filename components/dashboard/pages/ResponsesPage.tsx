@@ -24,7 +24,7 @@ const SORT_OPTIONS: { value: ResponseSort; label: string }[] = [
   { value: "duration_desc", label: "Slowest first" },
 ];
 
-const sellTone = { yes: "yes", low: "maybe", never: "no" } as const;
+const sellTone = { yes: "yes", trade: "yes", either: "yes", low: "maybe", never: "no" } as const;
 
 interface SortHeaderProps {
   label: string;
@@ -80,7 +80,10 @@ function Row({ r, onOpen }: { r: ResponseListRow; onOpen: (id: string) => void }
       <TD>{r.owner ? <Badge tone="cyan">Owner</Badge> : <span className="text-muted">No</span>}</TD>
       <TD className="text-fg">{r.budget ?? "—"}</TD>
       <TD>{r.sellAnswer ? <Badge tone={sellTone[r.sellAnswer]}>{SELL_ANSWER_LABEL[r.sellAnswer]}</Badge> : <span className="text-muted">—</span>}</TD>
-      <TD>{r.consent ? <Badge tone="gold">Opted in</Badge> : <span className="text-muted">No</span>}</TD>
+      <TD title={r.consentAt ? `Consent ticked ${fmtDateTime(r.consentAt)}` : undefined}>
+        {r.consent ? <Badge tone="yes">Given</Badge> : <span className="text-muted">No</span>}
+      </TD>
+      <TD>{r.hasContact ? <Badge tone="gold">Left details</Badge> : <span className="text-muted">None</span>}</TD>
       <TD className="num text-xs text-muted">{fmtDuration(r.durationSec)}</TD>
       <TD>
         <FlagChips flags={r.flags} isDemo={r.isDemo} />
@@ -119,7 +122,7 @@ export function ResponsesPage() {
       ) : (
         <>
           <TableScroll tabIndex={0} aria-label="Responses table (scrolls sideways)" className={cn("transition-opacity", (p.isRefreshing || p.isStale) && "opacity-55")}>
-            <Table className="min-w-[940px]">
+            <Table className="min-w-[1140px]">
               <caption className="sr-only">Completed responses. Select a row to see every answer.</caption>
               <THead>
                 <tr>
@@ -131,7 +134,8 @@ export function ResponsesPage() {
                   <TH>Owner?</TH>
                   <SortHeader label="Budget" sort={p.sort} onSort={p.setSort} asc="budget" />
                   <TH>Sell answer</TH>
-                  <TH>Opt-in</TH>
+                  <TH>Consent</TH>
+                  <TH>Contact</TH>
                   <SortHeader label="Time" sort={p.sort} onSort={p.setSort} asc="duration_asc" desc="duration_desc" />
                   <TH>Quality</TH>
                 </tr>

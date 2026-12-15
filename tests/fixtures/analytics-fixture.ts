@@ -85,9 +85,9 @@ export function fixture(): ResponseRow[] {
   n = 0;
   const bt = (answers: ("yes" | "maybe" | "no" | null)[], pct = 65) =>
     [
-      { watch_id: "seiko5", new_price: 28000 },
-      { watch_id: "prx", new_price: 72000 },
-      { watch_id: "hydro", new_price: 165000 },
+      { watch_id: "prx-powermatic", new_price: 83500 },
+      { watch_id: "seastar-1000", new_price: 95000 },
+      { watch_id: "prospex-diver", new_price: 125000 },
       { watch_id: "seamaster", new_price: 550000 },
     ].map((w, i) => ({ ...w, used_price: Math.round((w.new_price * pct) / 100 / 500) * 500, answer: answers[i] ?? null }));
   return [

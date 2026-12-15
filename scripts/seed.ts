@@ -39,7 +39,7 @@ async function main() {
   await insertAll(db, "progress_events", data.progress);
 
   const days = data.responses.map((r) => istDay(Date.parse(r.received_at))).sort();
-  const optins = data.responses.filter((r) => r.consent).length;
+  const optins = data.responses.filter((r) => r.whatsapp).length;
   const owners = data.responses.filter((r) => r.owned_count && r.owned_count !== "None").length;
   const byDesign = data.responses.reduce<Record<string, number>>((m, r) => {
     m[r.design] = (m[r.design] ?? 0) + 1;
@@ -50,7 +50,7 @@ async function main() {
   console.log(`  completed responses : ${data.responses.length}  (owners ${owners}, designs ${JSON.stringify(byDesign)})`);
   console.log(`  abandoned sessions  : ${data.abandonedIds.length}  (progress events only, no responses row)`);
   console.log(`  progress events     : ${data.progress.length}`);
-  console.log(`  WhatsApp opt-ins    : ${optins}`);
+  console.log(`  left a WhatsApp no. : ${optins}`);
   console.log(`  date range (IST)    : ${days[0]} → ${days[days.length - 1]}`);
   console.log("Remove with: npm run unseed");
 }

@@ -33,7 +33,7 @@ describe("parseFilters", () => {
 
 describe("parseListParams", () => {
   it("defaults", () => {
-    expect(parseListParams(p(""))).toEqual({ page: 1, pageSize: 25, sort: "received_desc", consentOnly: false });
+    expect(parseListParams(p(""))).toEqual({ page: 1, pageSize: 25, sort: "received_desc", leadsOnly: false });
   });
   it("clamps pageSize to 1..100 and page to >= 1", () => {
     expect(parseListParams(p("pageSize=500")).pageSize).toBe(100);
@@ -43,12 +43,12 @@ describe("parseListParams", () => {
     expect(parseListParams(p("page=-3")).page).toBe(1);
     expect(parseListParams(p("page=4")).page).toBe(4);
   });
-  it("sort, q, consent", () => {
+  it("sort, q, leads", () => {
     expect(parseListParams(p("sort=budget")).sort).toBe("budget");
     expect(parseListParams(p("sort=nope")).sort).toBe("received_desc");
     expect(parseListParams(p("q=%20Noida%20")).q).toBe("Noida");
     expect(parseListParams(p("q=")).q).toBeUndefined();
-    expect(parseListParams(p("consent=1")).consentOnly).toBe(true);
-    expect(parseListParams(p("consent=yes")).consentOnly).toBe(false);
+    expect(parseListParams(p("leads=1")).leadsOnly).toBe(true);
+    expect(parseListParams(p("leads=yes")).leadsOnly).toBe(false);
   });
 });

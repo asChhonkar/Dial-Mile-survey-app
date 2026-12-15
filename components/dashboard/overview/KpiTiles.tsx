@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { CheckCircle2, Clock, MessageCircle, MousePointerClick, Percent, RotateCcw, Tag, TriangleAlert, Watch } from "lucide-react";
+import { CheckCircle2, Clock, MessageCircle, MousePointerClick, Percent, RotateCcw, ShieldCheck, Tag, TriangleAlert, Watch } from "lucide-react";
 import type { Kpis } from "@/lib/analytics/types";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,19 +40,26 @@ function tiles(k: Kpis): Tile[] {
     },
     {
       key: "sell",
-      label: "Sell yes-rate",
-      value: fmtPct(k.sellYesRate, 1),
-      rate: k.sellYesRate,
+      label: "Offer accepted",
+      value: fmtPct(k.sellAcceptRate, 1),
+      rate: k.sellAcceptRate,
       sub: (
         <>
-          <span className="num">{fmtInt(k.sellYes)}</span> of <span className="num">{fmtInt(k.sellOffered)}</span> offered
+          <span className="num">{fmtInt(k.sellAccepted)}</span> of <span className="num">{fmtInt(k.sellOffered)}</span> sell or trade
         </>
       ),
       icon: <Tag />,
     },
     {
+      key: "consent",
+      label: "Consent given",
+      value: fmtInt(k.consented),
+      sub: k.completed ? `${fmtPct(k.consented / k.completed, 1)} of completed` : "of completed",
+      icon: <ShieldCheck />,
+    },
+    {
       key: "optins",
-      label: "Contact opt-ins",
+      label: "Left contact details",
       value: fmtInt(k.optins),
       sub: k.completed ? `${fmtPct(k.optins / k.completed, 1)} of completed` : "of completed",
       icon: <MessageCircle />,
@@ -62,7 +69,7 @@ function tiles(k: Kpis): Tile[] {
 
 export function KpiTiles() {
   const { s, common } = useSummaryView();
-  const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7";
+  const grid = "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8";
 
   if (!s && common.error) {
     return (
@@ -80,7 +87,7 @@ export function KpiTiles() {
   if (!s) {
     return (
       <div className={grid} aria-busy="true">
-        {Array.from({ length: 7 }, (_, i) => (
+        {Array.from({ length: 8 }, (_, i) => (
           <div key={i} className="glass p-4">
             <Skeleton className="mb-3 h-3 w-20" />
             <Skeleton className="mb-2 h-7 w-16" />

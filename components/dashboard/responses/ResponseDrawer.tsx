@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useDashboardData } from "@/lib/dashboard/use-dashboard-data";
 import { useReveal } from "@/lib/dashboard/use-reveal";
 import { fmtDateTimeFull, fmtDuration, fmtRupees } from "@/lib/dashboard/format";
-import { PLACEHOLDER_NOTE } from "../charts/chart-theme";
+import { PRICE_NOTE } from "../charts/chart-theme";
 import { FlagChips } from "./FlagChips";
 import { MaskedValue, RevealButton } from "./ContactReveal";
 
@@ -81,7 +81,7 @@ function DetailBody({ d }: { d: ResponseDetail }) {
 
       <section aria-labelledby="drawer-contact" className="rounded-xl border border-line bg-tint/[0.02] p-3">
         <h3 id="drawer-contact" className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          Contact details
+          Consent and contact details
         </h3>
         <dl className="mb-3 grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-3">
           <div className="min-w-0">
@@ -176,7 +176,7 @@ function DetailBody({ d }: { d: ResponseDetail }) {
           </div>
           <p className="mt-2 flex items-start gap-1.5 text-[11px] text-muted">
             <Info className="mt-px size-3.5 shrink-0 text-gold" aria-hidden="true" />
-            {PLACEHOLDER_NOTE}
+            {PRICE_NOTE}
           </p>
         </section>
       ) : null}

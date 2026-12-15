@@ -219,6 +219,11 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
 
 .slider{padding:2px 0 0}
 .slider-val{display:block;font:500 clamp(20px,5.6vw,26px)/1.2 var(--mono);letter-spacing:-.01em;color:var(--text);margin:0 0 4px;min-height:30px}
+.sl-fine{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.sl-fine .slider-val{flex:1;min-width:0;margin:0;text-align:center}
+.sl-step{flex:none;width:46px;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--field);color:var(--text);font:500 22px/1 var(--mono);cursor:pointer;display:grid;place-items:center}
+.sl-step:hover{border-color:var(--lume-hi)}
+.sl-step[aria-disabled=true]{opacity:.4;cursor:default}
 .range{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:transparent;cursor:pointer;--f:0}
 .range::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:linear-gradient(90deg,var(--lume-hi) 0,var(--lume-hi) calc(14px + (100% - 28px) * var(--f)),var(--line2) calc(14px + (100% - 28px) * var(--f)))}
 .range::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-13px;border-radius:50%;background:var(--thumb);border:2px solid var(--lume-hi);box-shadow:0 0 0 6px rgba(var(--lume-rgb),.1),0 0 18px rgba(var(--lume-rgb),.35)}
@@ -239,7 +244,11 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
 .offer-k{font:500 10.5px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--lume)}
 .offer-line{margin:12px 0 0;color:var(--muted);font-size:14.5px}
 .offer-amt{display:block;margin-top:4px;font:500 clamp(34px,9vw,46px)/1.05 var(--mono);letter-spacing:-.03em;color:var(--text);text-shadow:var(--amt-glow)}
-.offer-note{margin:8px 0 0;font:400 12px var(--mono);color:var(--dim)}
+.offer-note{margin:8px 0 0;font:400 12px/1.5 var(--mono);color:var(--dim)}
+.has-err.ck-only .phone{border-color:var(--line2)}
+.has-err.ck-only .check input{outline:2px solid rgba(var(--err-rgb),.7);outline-offset:2px}
+.offer-watch{margin:12px 0 0;font-size:14.5px;color:var(--text)}
+.q-lead{margin:0;color:var(--muted);font-size:15px}
 
 .ptest{display:grid;gap:10px}
 .prow{padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--field);box-shadow:var(--field-shadow)}
@@ -572,7 +581,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     if (v == null || v === '') return false;
     if (Array.isArray(v)) return v.length > 0;
     if (q.type === 'pricetest') return Object.keys(v).length >= WS.buyRows(session).length;
-    if (q.type === 'phone') return !!(v.number && v.number.length === 10 && v.consent);
+    if (q.type === 'phone') return !!v.consent;
     return true;
   }
 
@@ -679,11 +688,11 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       case 'bought_when': return 'Ownership timeline noted.';
       case 'box_papers': return v === 'Both' ? 'Full set noted: box and papers.' : 'Box and papers noted.';
       case 'sold_before': return 'Selling history noted.';
-      case 'sell_answer': return v === 'yes' ? 'Noted: you would sell at this offer.' : (v === 'low' ? 'Understood. Set your floor below.' : 'Noted: this one stays with you.');
+      case 'sell_answer': return v === 'yes' ? 'Noted: you would sell at this offer.' : v === 'trade' ? 'Noted: you would trade it in.' : v === 'either' ? 'Noted: open to selling or trading in.' : (v === 'low' ? 'Understood. Set your floor below.' : 'Noted: this one stays with you.');
       case 'sell_min_pct': return 'Your floor: ' + WS.sliderLabel(q, v, session) + '.';
-      case 'trade_in': case 'sell_mode': case 'interest': return 'Preference noted.';
+      case 'sell_mode': case 'interest': return 'Preference noted.';
       case 'bought_used_before': return 'Buying history noted.';
-      case 'budget': return v === 'Not planning to buy' ? 'Noted. Brand picks skipped.' : 'Budget band: ' + v + '.';
+      case 'budget': return v === 'Not planning to buy' ? 'Noted. Brand and price questions skipped.' : 'Budget band: ' + v + '.';
       case 'brands_wanted': return (v || []).length + ' of ' + q.max + ' brands picked.';
       case 'buy_test':
         n = Object.keys(v || {}).length;
@@ -720,9 +729,13 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     if (q.format === 'pctOfPaid') return [q.stops[0] + '%', q.stops[n - 1] + '%'];
     return [WS.sliderLabel(q, 0, session), WS.sliderLabel(q, n - 1, session)];
   }
+  function fineBtn(q, d, off) {
+    return '<button type="button" class="sl-step" data-act="fine" data-q="' + q.id + '" data-d="' + d + '" data-key="' + q.id + ':f' + d + '" aria-label="' +
+      esc(q.fineTune) + (d < 0 ? ' less' : ' more') + '" aria-disabled="' + !!off + '">' + (d < 0 ? '−' : '+') + '</button>';
+  }
   function qHTML(q, i) {
     var a = session.answers[q.id], err = S.errors[q.id] || '', id = q.id, inId = 'in-' + id;
-    var cls = 'q q-' + q.type + (S.stagger ? ' q-in' : (S.animateNew && !S.shown[id] ? ' q-new' : '')) + (err ? ' has-err' : '');
+    var cls = 'q q-' + q.type + (S.stagger ? ' q-in' : (S.animateNew && !S.shown[id] ? ' q-new' : '')) + (err ? ' has-err' + (q.type === 'phone' && WS.phoneNumberOk(a) ? ' ck-only' : '') : '');
     var style = S.stagger ? ' style="animation-delay:' + (80 + i * 60) + 'ms"' : '';
     var labelled = q.type === 'slider' || q.type === 'text' || q.type === 'phone';
     var num = '<span class="q-num" aria-hidden="true">' + pad(i + 1) + '</span>';
@@ -731,7 +744,8 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     if (q.type === 'multi') {
       if (S.maxFlash === id) hint = '<p class="q-hint warn">Up to ' + q.max + '. Deselect one to change it.</p>';
       else hint = '<p class="q-hint">' + (q.max ? 'Choose up to ' + q.max : 'Choose all that apply') + ' · ' + (a || []).length + ' selected</p>';
-    } else if (!q.required && q.type !== 'phone') hint = '<p class="q-hint">Optional</p>';
+    } else if (q.help) hint = '<p class="q-hint">' + esc(q.help) + '</p>';
+    else if (!q.required) hint = '<p class="q-hint">Optional</p>';
     var desc = ' aria-describedby="err-' + id + '"' + (err ? ' aria-invalid="true"' : '');
     var body = '';
     switch (q.type) {
@@ -742,8 +756,9 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
         break;
       case 'slider':
         var n = q.stops.length, lab = WS.sliderLabel(q, a, session), ends = sliderEnds(q), st = '';
-        for (var k = 0; k < n; k++) st += '<i' + (k <= a ? ' class="on"' : '') + '></i>';
-        body = '<div class="slider"><output class="slider-val" id="sv-' + id + '" for="' + inId + '" aria-hidden="true">' + esc(lab) + '</output>' +
+        var nt = n > 21 ? 11 : n; // a long slider gets a plain 10-part scale
+        for (var k = 0; k < nt; k++) st += '<i' + (k / (nt - 1) <= a / (n - 1) ? ' class="on"' : '') + '></i>';
+        body = '<div class="slider">' + (q.fineTune ? '<div class="sl-fine">' + fineBtn(q, -1, a <= 0) : '') + '<output class="slider-val" id="sv-' + id + '" for="' + inId + '" aria-hidden="true">' + esc(lab) + '</output>' + (q.fineTune ? fineBtn(q, 1, a >= n - 1) + '</div>' : '') +
           '<input type="range" class="range" id="' + inId + '" min="0" max="' + (n - 1) + '" step="1" value="' + a + '" data-act="slider" data-q="' + id + '" data-key="' + id + ':r" aria-valuetext="' + esc(lab) + '" style="--f:' + f(a / (n - 1)) + '"' + desc + '>' +
           '<div class="stops" aria-hidden="true">' + st + '</div><div class="range-ends" aria-hidden="true"><span>' + esc(ends[0]) + '</span><span>' + esc(ends[1]) + '</span></div></div>';
         break;
@@ -764,15 +779,18 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       case 'phone':
         var pv = a || { number: '', consent: false };
         body = '<div class="phone"><span class="cc" aria-hidden="true">+91</span><input type="tel" id="' + inId + '" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="98765 43210" data-act="phone" data-q="' + id + '" data-key="' + id + ':n" value="' + esc(pv.number || '') + '"' + desc + '></div>' +
-          '<label class="check"><input type="checkbox" data-act="consent" data-q="' + id + '" data-key="' + id + ':c"' + (pv.consent ? ' checked' : '') + '><span>I agree to be contacted by Dial&amp;Mile on WhatsApp or email about early access. I can opt out anytime.</span></label>';
+          '<label class="check"><input type="checkbox" data-act="consent" data-q="' + id + '" data-key="' + id + ':c"' + (pv.consent ? ' checked' : '') + '><span>' + esc(q.consentLabel) + ' <b>(Required)</b></span></label>';
         break;
     }
     var errHTML = '<p class="err" id="err-' + id + '">' + (err ? icon('alert', 16) + '<span>' + esc(err) + '</span>' : '') + '</p>';
+    var lead = q.lead ? '<p class="q-lead">' + esc(q.lead) + '</p>' : '';
     if (q.type === 'offer') {
-      var amt = WS.formatRupees(WS.sellOffer(session));
-      return '<div class="' + cls + '" data-qid="' + id + '"' + style + '><div class="offer"><span class="offer-k">Inspected offer</span><p class="offer-line">An inspected, fair offer for your watch: <strong class="offer-amt">' + esc(amt) + '</strong></p><p class="offer-note">Based on what you said it cost.</p></div>' + label + '<div class="q-body">' + body + '</div>' + errHTML + '</div>';
+      var amt = WS.formatRupees(WS.sellOffer(session)), w = WS.offerWatch(session);
+      return '<div class="' + cls + '" data-qid="' + id + '"' + style + '>' + lead + '<div class="offer"><span class="offer-k">Inspected offer</span><p class="offer-line">An inspected, fair offer for your ' + esc(w.brand || 'watch') + ': <strong class="offer-amt">' + esc(amt) + '</strong></p>' +
+        '<p class="offer-watch">Your most valuable watch: <b>' + esc(w.brand || 'brand not named') + '</b>, cost about <b>' + esc(w.cost || '—') + '</b>.</p>' +
+        '<p class="offer-note">Why we show this: your reaction to one sample amount tells us what price feels fair to owners. It is not a valuation or a real offer.</p></div>' + label + '<div class="q-body">' + body + '</div>' + errHTML + '</div>';
     }
-    return '<div class="' + cls + '" data-qid="' + id + '"' + style + '>' + label + hint + '<div class="q-body">' + body + '</div>' + errHTML + '</div>';
+    return '<div class="' + cls + '" data-qid="' + id + '"' + style + '>' + lead + label + hint + '<div class="q-body">' + body + '</div>' + errHTML + '</div>';
   }
   function qsHTML() {
     var step = steps()[stepIndex()];
@@ -817,7 +835,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       '<div class="step-head" style="padding-top:18px"><p class="eyebrow">A Dial&amp;Mile survey · Delhi NCR</p>' +
       '<h2 class="hero" id="introTitle" tabindex="-1">The future of <em>pre&#8209;owned</em> watches</h2>' +
       '<p class="lede">A short survey on buying and selling watches worth Rs 20,000 and above. Each answer lights a marker on the dial as your profile takes shape.</p>' +
-      '<ul class="facts">' + fact('clock', 'About 3 minutes') + fact('eyeoff', 'One contact detail', 'We ask for your WhatsApp number at the end. Name and email are optional.') + fact('lock', 'Private by design', 'Answers are used only for research. We never share your details.') + '</ul></div>' +
+      '<ul class="facts">' + fact('clock', 'About 3 minutes') + fact('eyeoff', 'Contact details are optional', 'You only need to tick a consent box at the end.') + fact('lock', 'Private by design', 'Answers are used only for research. We never share your details.') + '</ul></div>' +
       '<div class="nav"><button type="button" class="btn btn-primary" data-act="start">Begin' + icon('arrowR') + '</button></div></section>';
     updateDial();
     setInsight('Each answer lights a marker on the dial.');
@@ -833,7 +851,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     panel.innerHTML = '<section class="screen step-screen" aria-labelledby="stepTitle">' +
       '<header class="step-head"><div class="prog" aria-hidden="true"><p class="eyebrow js-stepof"></p><div class="segs"></div></div>' +
       '<h2 class="step-title" id="stepTitle" tabindex="-1">' + esc(step.title) + '</h2>' +
-      '<p class="step-intro"><span class="pip" aria-hidden="true"></span><span>' + esc(step.intro) + '</span></p></header>' +
+      (step.intro ? '<p class="step-intro"><span class="pip" aria-hidden="true"></span><span>' + esc(step.intro) + '</span></p>' : '') + '</header>' +
       '<div class="qs">' + qsHTML() + '</div>' +
       '<div class="submit-msg js-submit"></div>' +
       '<div class="nav"><button type="button" class="btn btn-ghost" data-act="back" aria-label="Back">' + icon('arrowL') + '<span class="d-only" aria-hidden="true">Back</span></button>' +
@@ -868,7 +886,7 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       if (qe) {
         qe.classList.add('shake');
         qe.scrollIntoView({ block: 'center', behavior: reduce.matches ? 'auto' : 'smooth' });
-        focusEl(qe.querySelector('.prow.miss button, button, input'));
+        focusEl((first.type === 'phone' && WS.phoneNumberOk(session.answers[first.id]) && qe.querySelector('[data-act="consent"]')) || qe.querySelector('.prow.miss button, button, input'));
       }
       announce(msgs.join(' '));
       setInsight(msgs.length === 1 ? 'One answer needed before we move on.' : msgs.length + ' answers needed before we move on.');
@@ -984,6 +1002,11 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
         S.maxFlash = (nx.length === cur.length && cur.indexOf(o) < 0) ? qid : null;
         setAnswer(qid, nx);
         break;
+      case 'fine':
+        var rg = $('#in-' + qid), nv = +rg.value + +b.getAttribute('data-d');
+        if (nv < 0 || nv > +rg.max) break;
+        rg.value = nv; slide(rg); announce(rg.getAttribute('aria-valuetext'));
+        break;
       case 'pt':
         var obj = {}, prev = session.answers[qid] || {};
         Object.keys(prev).forEach(function (k) { obj[k] = prev[k]; });
@@ -992,23 +1015,29 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
         break;
     }
   });
+  /** Store and show a slider's current position. */
+  function slide(t) {
+    var qid = t.getAttribute('data-q'), q = QMAP[qid], i = +t.value, frac = i / (q.stops.length - 1), lab = WS.sliderLabel(q, i, session);
+    session.answers[qid] = i;
+    WS.pruneHidden(session); // a changed price clears the answer to the old offer
+    t.style.setProperty('--f', f(frac));
+    t.setAttribute('aria-valuetext', lab);
+    var out = $('#sv-' + qid); if (out) out.textContent = lab;
+    var ticks = t.parentNode.querySelectorAll('.stops i');
+    Array.prototype.forEach.call(ticks, function (el, k) { el.className = k / (ticks.length - 1) <= frac ? 'on' : ''; });
+    Array.prototype.forEach.call(panel.querySelectorAll('[data-act="fine"][data-q="' + qid + '"]'), function (b) {
+      b.setAttribute('aria-disabled', String(+b.getAttribute('data-d') < 0 ? i <= 0 : frac >= 1));
+    });
+    clearErr(qid); updateDial(); setInsight(insightFor(qid) || defaultInsight());
+  }
   panel.addEventListener('input', function (e) {
     var t = e.target, act = t.getAttribute && t.getAttribute('data-act'), qid = t.getAttribute && t.getAttribute('data-q');
     if (!act || !qid) return;
     var q = QMAP[qid];
     if (act === 'slider') {
-      var i = +t.value, lab = WS.sliderLabel(q, i, session);
-      session.answers[qid] = i;
-      t.style.setProperty('--f', f(i / (q.stops.length - 1)));
-      t.setAttribute('aria-valuetext', lab);
-      var out = $('#sv-' + qid); if (out) out.textContent = lab;
-      var ticks = t.parentNode.querySelectorAll('.stops i');
-      Array.prototype.forEach.call(ticks, function (el, k) { el.className = k <= i ? 'on' : ''; });
-      clearErr(qid); updateDial(); setInsight(insightFor(qid) || defaultInsight());
+      slide(t);
     } else if (act === 'text') {
       session.answers[qid] = t.value.slice(0, q.maxLength || 60);
-      // The consent box sits under the number: a change to name or email can settle its error.
-      if (qid !== 'whatsapp' && QMAP.whatsapp) clearErr('whatsapp');
       clearErr(qid); updateDial();
     } else if (act === 'phone') {
       var d = t.value.replace(/\D/g, '').slice(0, 10);

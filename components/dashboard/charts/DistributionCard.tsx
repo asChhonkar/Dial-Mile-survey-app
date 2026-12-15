@@ -24,7 +24,7 @@ interface DistributionCardProps {
   multi?: boolean;
   limit?: number;
   notes?: ReactNode;
-  placeholderNote?: boolean;
+  priceNote?: boolean;
   className?: string;
 }
 
@@ -36,7 +36,7 @@ export function DistributionCard({
   multi,
   limit,
   notes,
-  placeholderNote,
+  priceNote,
   className,
 }: DistributionCardProps) {
   const { s, stateFor, common } = useSummaryView();
@@ -71,7 +71,7 @@ export function DistributionCard({
       state={stateFor((d) => pick(d).base === 0 || pick(d).rows.every((r) => r.n === 0))}
       {...common}
       height={asDials ? (rows.length <= 3 ? 150 : 300) : Math.max(160, Math.min(rows.length || 5, 10) * 38)}
-      placeholderNote={placeholderNote}
+      priceNote={priceNote}
       notes={
         hidden.length || notes ? (
           <>

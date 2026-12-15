@@ -51,7 +51,8 @@ export const responseSchema = z
     box_papers: optText(30),
     sold_before: optText(10),
     sell_offer: rupees,
-    sell_answer: z.enum(["yes", "low", "never"]).nullable(),
+    // yes = sell, trade = trade in, either = both fine (trade / either since 2026-12-v3)
+    sell_answer: z.enum(["yes", "trade", "either", "low", "never"]).nullable(),
     sell_min_pct: z.int().min(0).max(100).nullable(),
     trade_in: optText(30),
     sell_mode: optText(60),
@@ -80,8 +81,9 @@ export const responseSchema = z
     user_agent: z.string().max(300),
     hp: z.string().max(500),
   })
-  .refine((d) => !(d.whatsapp || d.contact_name || d.contact_email) || d.consent, {
-    message: "Contact details need consent",
+  // The consent box is compulsory for every response, with or without contact details.
+  .refine((d) => d.consent && d.consent_at !== null, {
+    message: "Consent is required",
     path: ["consent"],
   });
 

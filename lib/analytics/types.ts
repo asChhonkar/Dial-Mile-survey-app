@@ -21,6 +21,9 @@ export interface DashboardFilters {
 }
 
 // ---------------- Raw rows (DB → pure functions) ----------------
+/** yes = sell outright, trade = trade in, either = both fine, low = not at this price, never = keep it. */
+export type SellAnswer = "yes" | "trade" | "either" | "low" | "never";
+
 /** One completed response as read from v_responses (subset of columns). */
 export interface ResponseRow {
   id: string;
@@ -42,7 +45,7 @@ export interface ResponseRow {
   box_papers: string | null;
   sold_before: string | null;
   sell_offer: number | null;
-  sell_answer: "yes" | "low" | "never" | null;
+  sell_answer: SellAnswer | null;
   sell_min_pct: number | null;
   trade_in: string | null;
   sell_mode: string | null;
@@ -120,9 +123,10 @@ export interface Kpis {
   owners: number;
   ownersPct: number | null; // owners / completed
   sellOffered: number; // owners who answered the sell offer
-  sellYes: number;
-  sellYesRate: number | null; // sellYes / sellOffered
-  optins: number; // people who left contact details (consent = true)
+  sellAccepted: number; // would sell, trade in, or either, at the amount shown
+  sellAcceptRate: number | null; // sellAccepted / sellOffered
+  consented: number; // ticked the consent box (compulsory since 2026-12-v3)
+  optins: number; // people who consented AND left contact details
 }
 
 export interface GoalTracker {
@@ -169,10 +173,13 @@ export interface FunnelStep {
 export interface SellArm {
   arm: number; // sell_pct (% of price paid offered)
   n: number; // answered the offer
-  yes: number;
+  yes: number; // sell outright
+  trade: number;
+  either: number;
   low: number;
   never: number;
-  rate: number | null; // yes / n
+  accepted: number; // yes + trade + either
+  rate: number | null; // accepted / n
   ciLow: number | null; // 95% Wilson interval
   ciHigh: number | null;
 }
@@ -180,7 +187,7 @@ export interface SellArm {
 export interface BuyCell {
   watchId: string;
   watchName: string;
-  newPrice: number; // placeholder price (SURVEY-SPEC §7)
+  newPrice: number; // India price on the survey's check date
   arm: number; // buy_pct (% of new price)
   usedPrice: number;
   n: number;
@@ -215,11 +222,11 @@ export interface DashboardSummary {
   budget: Distribution;
   brandsOwned: Distribution;
   brandsWanted: Distribution; // pct of respondents who saw the question
-  paid: Distribution; // keys are rupee stops as strings
+  paid: Distribution; // keys are the lower bounds (rupees) of PAID_BANDS, as strings
   boxPapers: Distribution;
   soldBefore: Distribution;
   boughtUsedBefore: Distribution;
-  tradeIn: Distribution;
+  sellAnswer: Distribution; // sell / trade in / either / not at this price / keep
   sellMode: Distribution;
   barriers: Distribution; // pct of respondents
   convince: Distribution; // pct of respondents
@@ -231,7 +238,7 @@ export interface DashboardSummary {
   age: Distribution;
   quality: QualityFlags;
   options: { srcs: string[]; designs: string[] }; // for filter dropdowns (unfiltered)
-  placeholders: { pricesArePlaceholders: true; note: string };
+  priceNote: string; // which prices are checked and which are test amounts
 }
 
 // ---------------- Responses (GET /api/dashboard/responses[/id]) ----------------
@@ -256,8 +263,9 @@ export interface ResponseListRow {
   age: string | null;
   owner: boolean;
   budget: string | null;
-  sellAnswer: "yes" | "low" | "never" | null;
+  sellAnswer: SellAnswer | null;
   consent: boolean;
+  hasContact: boolean; // left a name, email or WhatsApp number
   consentAt: string | null;
   interest: string | null;
   nameMasked: string | null; // e.g. "R•••• S•••••"

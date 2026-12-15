@@ -42,7 +42,7 @@ describe("seed generator (no DB)", () => {
   it("every answer value comes from survey-data.js", () => {
     const singles = [
       "city", "age", "owned_count", "bought_when", "box_papers", "sold_before", "sell_answer",
-      "trade_in", "sell_mode", "bought_used_before", "budget", "channel", "interest",
+      "sell_mode", "bought_used_before", "budget", "channel", "interest",
     ];
     const multis = ["brands_wanted", "barriers", "convince"];
     const brands = optionsOf("brand");
@@ -73,8 +73,8 @@ describe("seed generator (no DB)", () => {
       expect(r.completed).toBe(true);
       expect(r.last_step).toBe("done");
       const bt = r.buy_test as { watch_id: string; answer: string }[];
-      expect(bt).toHaveLength(4);
-      expect(bt.map((x) => x.watch_id)).toEqual(W.config.buyWatches.map((w) => w.id));
+      expect(bt.map((x) => x.watch_id)).toEqual(W.config.buyWatches.filter((w) => w.budgets.includes(String(r.budget))).map((w) => w.id));
+      expect(bt.length === 0).toBe(r.budget === "Not planning to buy");
       for (const x of bt) expect(buyAnswers).toContain(x.answer);
     }
   });
@@ -156,17 +156,18 @@ describe("seed generator (no DB)", () => {
     expect(days.size).toBeGreaterThanOrEqual(18);
   });
 
-  it("has realistic skews: mobile-heavy, NCR-heavy, opt-ins 25–45%, speeders, dup_ip clusters", () => {
+  it("has realistic skews: mobile-heavy, NCR-heavy, contact details 25–45%, speeders, dup_ip clusters", () => {
     const n = data.responses.length;
     const share = (f: (r: (typeof data.responses)[number]) => boolean) => data.responses.filter(f).length / n;
     expect(share((r) => r.device === "mobile")).toBeGreaterThan(0.65);
     const ncr = ["Delhi", "Noida", "Gurugram", "Ghaziabad / Faridabad"];
     expect(share((r) => ncr.includes(String(r.city)))).toBeGreaterThan(0.65);
     expect(share((r) => r.design === "C")).toBeGreaterThan(0.7);
-    const optin = share((r) => r.consent);
+    const optin = share((r) => !!r.whatsapp);
+    expect(share((r) => r.consent)).toBe(1); // compulsory box
     expect(optin).toBeGreaterThan(0.25);
     expect(optin).toBeLessThan(0.45);
-    for (const r of data.responses.filter((x) => x.consent)) expect(String(r.whatsapp)).toMatch(/^99999\d{5}$/);
+    for (const r of data.responses.filter((x) => x.whatsapp)) expect(String(r.whatsapp)).toMatch(/^99999\d{5}$/);
     const dur = (r: (typeof data.responses)[number]) => (Date.parse(r.submitted_at) - Date.parse(r.started_at)) / 1000;
     const speeders = share((r) => dur(r) < 45);
     expect(speeders).toBeGreaterThan(0.02);
@@ -182,10 +183,10 @@ describe("seed generator (no DB)", () => {
     for (const c of dupes) expect(c).toBeLessThanOrEqual(6);
   });
 
-  it("sell yes-rate rises with the sell arm", () => {
+  it("offer acceptance rises with the sell arm", () => {
     const rate = (arm: number) => {
       const rows = data.responses.filter((r) => r.sell_pct === arm && r.sell_answer != null);
-      return rows.filter((r) => r.sell_answer === "yes").length / Math.max(1, rows.length);
+      return rows.filter((r) => ["yes", "trade", "either"].includes(String(r.sell_answer))).length / Math.max(1, rows.length);
     };
     const [lo, , hi] = W.config.sellPctArms;
     expect(rate(hi)).toBeGreaterThan(rate(lo));

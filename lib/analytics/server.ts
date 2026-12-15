@@ -17,6 +17,7 @@ import {
   addDays,
   buildSummary,
   dupIpIds,
+  isLead,
   istDay,
   istDayStartIso,
   paginate,
@@ -103,13 +104,13 @@ export async function fetchAll<T>(label: string, build: (from: number, to: numbe
   return out;
 }
 
-export async function fetchResponses(f: DashboardFilters, extra?: { consentOnly?: boolean }): Promise<ResponseRow[]> {
+export async function fetchResponses(f: DashboardFilters, extra?: { leadsOnly?: boolean }): Promise<ResponseRow[]> {
   const rows = await fetchAll<ResponseRow>("v_responses", (a, b) => {
-    let q = applyResponseFilters(query("v_responses", RESPONSE_COLUMNS), f);
-    if (extra?.consentOnly) q = q.eq("consent", true);
+    const q = applyResponseFilters(query("v_responses", RESPONSE_COLUMNS), f);
     return q.order("received_at", { ascending: true }).order("id", { ascending: true }).range(a, b);
   });
-  return rows.map(normaliseRow);
+  const out = rows.map(normaliseRow);
+  return extra?.leadsOnly ? out.filter(isLead) : out;
 }
 
 export async function fetchProgress(f: DashboardFilters): Promise<ProgressRow[]> {
@@ -172,7 +173,7 @@ export async function loadSummary(filters: DashboardFilters): Promise<DashboardS
 
 /** Paged, searchable, sortable list. Contact details masked; no ip_hash / raw number. */
 export async function loadResponsesPage(filters: DashboardFilters, p: ListParams): Promise<ResponsesPage> {
-  const [rows, global] = await Promise.all([fetchResponses(filters, { consentOnly: p.consentOnly }), fetchGlobal()]);
+  const [rows, global] = await Promise.all([fetchResponses(filters, { leadsOnly: p.leadsOnly }), fetchGlobal()]);
   const matched = sortRows(searchRows(rows, p.q), p.sort, surveyMeta());
   return {
     rows: paginate(matched, p.page, p.pageSize).map((r) => toListRow(r, global.dupIds)),

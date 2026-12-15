@@ -6,7 +6,7 @@ import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { EMPTY_TEXT, PLACEHOLDER_NOTE } from "./chart-theme";
+import { EMPTY_TEXT, PRICE_NOTE } from "./chart-theme";
 
 export type CardState = "loading" | "error" | "empty" | "ready";
 
@@ -23,8 +23,8 @@ interface ChartCardProps {
   onRetry?: () => void;
   /** Data is being refetched: hold the previous render at reduced opacity (no skeleton flash). */
   dimmed?: boolean;
-  /** Show the "prices are placeholders" note. */
-  placeholderNote?: boolean;
+  /** Show the note that says which prices are test amounts. */
+  priceNote?: boolean;
   /** Short screen-reader summary of what the chart shows. */
   summary?: string;
   /** Table twin of the chart: always available to screen readers, and visible via the Table toggle. */
@@ -43,7 +43,7 @@ export function ChartCard({
   error,
   onRetry,
   dimmed,
-  placeholderNote,
+  priceNote,
   summary,
   table,
   height = 220,
@@ -111,13 +111,13 @@ export function ChartCard({
         )}
       </div>
 
-      {notes || placeholderNote ? (
+      {notes || priceNote ? (
         <div className="mt-3 space-y-1.5 border-t border-line pt-3">
           {notes}
-          {placeholderNote ? (
+          {priceNote ? (
             <p className="flex items-start gap-1.5 text-[11px] leading-4 text-muted">
               <Info className="mt-px size-3.5 shrink-0 text-gold" aria-hidden="true" />
-              {PLACEHOLDER_NOTE}
+              {PRICE_NOTE}
             </p>
           ) : null}
         </div>

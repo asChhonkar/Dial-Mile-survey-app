@@ -22,7 +22,7 @@ export function row(over: Partial<ResponseRow> = {}): ResponseRow {
     src: "ig",
     device: "mobile",
     sell_pct: null,
-    buy_pct: 65,
+    buy_pct: 100,
     city: "Delhi",
     age: "25–34",
     owned_count: "None",
@@ -63,7 +63,7 @@ export function owner(over: Partial<ResponseRow> = {}): ResponseRow {
     bought_when: "1–3 years ago",
     box_papers: "Both",
     sold_before: "No",
-    sell_pct: 45,
+    sell_pct: 100,
     sell_offer: 22500,
     sell_answer: "yes",
     trade_in: "Maybe",
@@ -74,16 +74,16 @@ export function owner(over: Partial<ResponseRow> = {}): ResponseRow {
 
 /**
  * The fixture (6 completed responses):
- *  r1 owner, arm 45, yes,   duration 30 (speeder), Delhi,  src ig,  consent, ip A on 12-10
- *  r2 owner, arm 45, low (min 70), Noida, src wa, brand "Other: Fossil", ip A on 12-10
- *  r3 owner, arm 55, never, Delhi, src ig, ip A on 12-10
+ *  r1 owner, arm 100, yes,   duration 30 (speeder), Delhi,  src ig,  consent, ip A on 12-10
+ *  r2 owner, arm 100, low (min 70), Noida, src wa, brand "Other: Fossil", ip A on 12-10
+ *  r3 owner, arm 115, never, Delhi, src ig, ip A on 12-10
  *  r4 non-owner, Gurugram, src ig, budget "Not planning to buy", ip A on 12-10  → ip A has 4 on 12-10 → dup_ip ×4
  *  r5 non-owner, Delhi, src wa, day 12-12, duration null, brands_wanted [Tissot, Seiko], consent
- *  r6 owner, arm 35, yes, Noida, src li, day 12-12, duration 45 (NOT a speeder), ip B
+ *  r6 owner, arm 85, yes, Noida, src li, day 12-12, duration 45 (NOT a speeder), ip B
  */
 export function fixture(): ResponseRow[] {
   n = 0;
-  const bt = (answers: ("yes" | "maybe" | "no" | null)[], pct = 65) =>
+  const bt = (answers: ("yes" | "maybe" | "no" | null)[], pct = 100) =>
     [
       { watch_id: "prx-powermatic", new_price: 83500 },
       { watch_id: "seastar-1000", new_price: 95000 },
@@ -111,7 +111,7 @@ export function fixture(): ResponseRow[] {
       received_at: "2026-12-10T07:00:00.000Z",
       buy_test: bt(["yes", "yes", "no", null]),
     }),
-    owner({ sell_pct: 55, sell_answer: "never", ip_hash: "A", received_at: "2026-12-10T08:00:00.000Z", paid: 1000000, buy_test: bt(["no", "no", "no", "no"], 75), buy_pct: 75 }),
+    owner({ sell_pct: 115, sell_answer: "never", ip_hash: "A", received_at: "2026-12-10T08:00:00.000Z", paid: 1000000, buy_test: bt(["no", "no", "no", "no"], 115), buy_pct: 115 }),
     row({ city: "Gurugram", budget: "Not planning to buy", ip_hash: "A", received_at: "2026-12-10T09:00:00.000Z", duration_sec: 300 }),
     row({
       src: "wa",
@@ -127,7 +127,7 @@ export function fixture(): ResponseRow[] {
       channel: "WhatsApp",
     }),
     owner({
-      sell_pct: 35,
+      sell_pct: 85,
       city: "Noida",
       src: "li",
       day: "2026-12-12",

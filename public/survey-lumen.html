@@ -248,20 +248,20 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
 .has-err.ck-only .phone{border-color:var(--line2)}
 .has-err.ck-only .check input{outline:2px solid rgba(var(--err-rgb),.7);outline-offset:2px}
 .offer-watch{margin:12px 0 0;font-size:14.5px;color:var(--text)}
-.q-lead{margin:0;color:var(--muted);font-size:15px}
+.q-lead{margin:0 0 12px;color:var(--muted);font-size:15px}
 
 .ptest{display:grid;gap:10px}
 .prow{padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--field);box-shadow:var(--field-shadow)}
 .has-err .prow.miss{border-color:rgba(var(--err-rgb),.5)}
 .prow-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .prow-name{font-weight:500;font-size:15px;line-height:1.3}
-.prow-save{flex:none;font:500 10.5px/1 var(--mono);color:var(--lume);border:1px solid var(--lume-32);padding:5px 8px;border-radius:99px;white-space:nowrap}
 .prow-prices{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 12px;font:400 12.5px/1.4 var(--mono)}
 .p-new{color:var(--dim)}
-.p-new s{text-decoration-color:var(--strike)}
+.p-facts{display:block;margin:-6px 0 12px;font:400 12px/1.4 var(--mono);color:var(--dim)}
 .p-used{color:var(--lume)}
 .p-used b{font-weight:500}
-.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.seg3{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media (min-width:480px){.seg3{grid-template-columns:repeat(4,1fr)}}
 .opt-seg{justify-content:center;min-height:44px;padding:8px;font-size:14.5px}
 
 .phone{display:flex;align-items:stretch;border:1px solid var(--line2);border-radius:12px;background:var(--field);box-shadow:var(--field-shadow);overflow:hidden}
@@ -696,8 +696,8 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       case 'brands_wanted': return (v || []).length + ' of ' + q.max + ' brands picked.';
       case 'buy_test':
         n = Object.keys(v || {}).length;
-        var tot = WS.buyRows(session).length, y = Object.keys(v || {}).filter(function (k) { return v[k] === 'yes'; }).length;
-        return n < tot ? n + ' of ' + tot + ' watches answered.' : 'All ' + tot + ' answered · ' + y + ' marked Yes.';
+        var tot = WS.buyRows(session).length, y = Object.keys(v || {}).filter(function (k) { return WS.buyYes.indexOf(v[k]) >= 0; }).length;
+        return n < tot ? n + ' of ' + tot + ' watches answered.' : 'All ' + tot + ' answered · ' + y + ' you would buy.';
       case 'barriers': n = (v || []).length; return n ? n + (n === 1 ? ' concern' : ' concerns') + ' mapped.' : 'Concerns cleared.';
       case 'convince': return (v || []).length + ' of ' + q.max + ' trust signals mapped.';
       case 'channel': return 'Preferred channel: ' + v + '.';
@@ -768,9 +768,9 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
       case 'pricetest':
         var val = a || {}, ol = opts(q);
         body = '<div class="ptest" role="group" aria-labelledby="ql-' + id + '"' + (err ? ' aria-describedby="err-' + id + '"' : '') + '>' + WS.buyRows(session).map(function (r) {
-          var save = Math.round((1 - r.usedPrice / r.newPrice) * 100);
-          return '<div class="prow' + (val[r.id] ? '' : ' miss') + '" role="group" aria-labelledby="pn-' + r.id + '"><div class="prow-top"><span class="prow-name" id="pn-' + r.id + '">' + esc(r.name) + '</span><span class="prow-save">' + save + '% below new</span></div>' +
-            '<div class="prow-prices"><span class="p-new">New: <s>' + esc(WS.formatRupees(r.newPrice)) + '</s></span><span class="p-used">Certified pre-owned: <b>' + esc(WS.formatRupees(r.usedPrice)) + '</b></span></div>' +
+          return '<div class="prow' + (val[r.id] ? '' : ' miss') + '" role="group" aria-labelledby="pn-' + r.id + '"><div class="prow-top"><span class="prow-name" id="pn-' + r.id + '">' + esc(r.name) + '</span></div>' +
+            '<div class="prow-prices"><span class="p-used">Certified pre-owned: <b>' + esc(WS.formatRupees(r.usedPrice)) + '</b></span><span class="p-new">New in India: ' + esc(WS.formatRupees(r.newPrice)) + '</span></div>' +
+            '<span class="p-facts">' + esc(WS.config.buyFacts) + '</span>' +
             '<div class="seg3">' + ol.map(function (o, j) {
               return '<button type="button" class="opt opt-seg" data-act="pt" data-q="' + id + '" data-w="' + r.id + '" data-i="' + j + '" data-key="pt:' + r.id + ':' + j + '" aria-pressed="' + (val[r.id] === o.v) + '">' + esc(o.l) + '</button>';
             }).join('') + '</div></div>';
@@ -938,8 +938,8 @@ html[data-theme="light"] .theme-toggle .i-moon{display:block}
     }
     add('Next budget', a.budget);
     if (a.buy_test) {
-      var y = Object.keys(a.buy_test).filter(function (k) { return a.buy_test[k] === 'yes'; }).length;
-      add('Certified picks', y + ' of ' + WS.buyRows(session).length + ' marked Yes');
+      var y = Object.keys(a.buy_test).filter(function (k) { return WS.buyYes.indexOf(a.buy_test[k]) >= 0; }).length;
+      add('Certified picks', y + ' of ' + WS.buyRows(session).length + ' you would buy');
     }
     add('Prefers to deal', a.channel);
     return rows;

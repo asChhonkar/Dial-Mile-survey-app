@@ -72,7 +72,8 @@ export function buildDetail(
     watchName: watches.get(bt.watch_id)?.name ?? bt.watch_id,
     newPrice: bt.new_price,
     usedPrice: bt.used_price,
-    answer: bt.answer ? (buyQ ? labelOf(buyQ, bt.answer) : bt.answer) : NO_ANSWER,
+    // 'yes' was an answer until 2026-12-v3; it is no longer an option, so name it here.
+    answer: bt.answer ? (bt.answer === "yes" ? "Yes" : buyQ ? labelOf(buyQ, bt.answer) : bt.answer) : NO_ANSWER,
   }));
 
   return {

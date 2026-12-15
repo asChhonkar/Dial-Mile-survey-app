@@ -40,8 +40,9 @@ export const responseSchema = z
     completed: z.boolean(),
     last_step: text(40),
     device: z.enum(["mobile", "tablet", "desktop"]),
-    sell_pct: z.int().min(1).max(100),
-    buy_pct: z.int().min(1).max(100),
+    // % of new / of price paid until 2026-12-v3; % of the estimated fair price since v4.
+    sell_pct: z.int().min(1).max(200),
+    buy_pct: z.int().min(1).max(200),
     city: optText(80),
     age: optText(20),
     owned_count: optText(20),
@@ -64,8 +65,10 @@ export const responseSchema = z
         z.object({
           watch_id: text(40),
           new_price: z.int().min(0).max(100_000_000),
+          ref_price: z.int().min(0).max(100_000_000).nullish(), // since 2026-12-v4
           used_price: z.int().min(0).max(100_000_000),
-          answer: z.enum(["yes", "maybe", "no"]).nullable(),
+          // definitely / probably since 2026-12-v4; yes until v3
+          answer: z.enum(["definitely", "probably", "yes", "maybe", "no"]).nullable(),
         })
       )
       .max(10),

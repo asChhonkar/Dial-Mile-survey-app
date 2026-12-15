@@ -243,7 +243,7 @@ const BUDGET_MAX: Record<string, number> = {
 const WATCH_BASE_YES: Record<string, number> = {
   "seiko-5": 0.5, "prx-quartz": 0.48, "prx-powermatic": 0.46, hydroconquest: 0.34, "seamaster-300m": 0.3, speedmaster: 0.28,
 };
-const SELL_YES: Record<number, number> = { 35: 0.22, 45: 0.36, 55: 0.5 };
+const SELL_YES: Record<number, number> = { 85: 0.22, 100: 0.36, 115: 0.5 };
 const BARRIER_W: Record<string, number> = {
   "Fear of fakes": 70,
   "Hidden damage or repairs": 45,
@@ -345,7 +345,8 @@ function answerQuestion(
     case "sell_min_pct": {
       // Lowest acceptable % sits above the offer arm they turned down.
       const stops = q.stops ?? [];
-      const firstAbove = Math.max(0, stops.findIndex((v) => v > s.sellPct));
+      const offerPct = ((W.sellOffer(s) ?? 0) / (W.paidStops[Number(a.paid)] || 1)) * 100;
+      const firstAbove = Math.max(0, stops.findIndex((v) => v > offerPct));
       if (q.defaultIndex != null && q.defaultIndex >= firstAbove && chance(rng, 0.3)) return q.defaultIndex;
       const span = stops.length - 1 - firstAbove;
       return firstAbove + Math.min(span, Math.floor(rng() * rng() * (span + 1)));
@@ -378,8 +379,8 @@ function answerQuestion(
     case "buy_test": {
       // Yes falls as the buy arm (used price) rises and for watches above the budget.
       const budgetMax = BUDGET_MAX[String(a.budget)] ?? 100_000;
-      const armPenalty = ({ 55: 0, 65: 0.08, 75: 0.16 } as Record<number, number>)[s.buyPct] ?? 0.08;
-      const values = opts(q); // ['yes', 'maybe', 'no']
+      const armPenalty = ({ 85: 0, 100: 0.08, 115: 0.16 } as Record<number, number>)[s.buyPct] ?? 0.08;
+      const [definitely, probably, maybe, no] = opts(q);
       const out: Record<string, string> = {};
       for (const row of W.buyRows(s)) {
         let pYes = (WATCH_BASE_YES[row.id] ?? 0.3) - armPenalty;
@@ -387,7 +388,8 @@ function answerQuestion(
         else if (row.usedPrice < budgetMax * 0.4) pYes *= 0.85;
         pYes = Math.max(0.02, pYes + (rng() - 0.5) * 0.1);
         const r = rng();
-        out[row.id] = r < pYes ? values[0] : r < pYes + 0.3 ? values[1] : values[2];
+        // About 4 in 10 "would buy" answers are "definitely".
+        out[row.id] = r < pYes ? (rng() < 0.4 ? definitely : probably) : r < pYes + 0.3 ? maybe : no;
       }
       return out;
     }

@@ -57,7 +57,7 @@ function makePayload(over: Record<string, unknown> = {}): Record<string, unknown
     box_papers: opt(api, "box_papers", 0),
     sold_before: opt(api, "sold_before", 1),
     sell_answer: "low",
-    sell_min_pct: 2,
+    sell_min_pct: 3,
     sell_mode: opt(api, "sell_mode", 0),
     bought_used_before: opt(api, "bought_used_before", 1),
     budget: opt(api, "budget", 1),
@@ -185,7 +185,7 @@ describe("POST /api/response", () => {
     expect((row.buy_test as unknown[]).length).toBeGreaterThan(0);
     expect(row.buy_test).toEqual(p.buy_test);
     for (const b of row.buy_test as Record<string, unknown>[]) {
-      expect(Object.keys(b).sort()).toEqual(["answer", "new_price", "used_price", "watch_id"]);
+      expect(Object.keys(b).sort()).toEqual(["answer", "new_price", "ref_price", "used_price", "watch_id"]);
     }
   });
 

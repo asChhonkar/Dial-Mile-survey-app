@@ -11,6 +11,7 @@ import { useSummaryView } from "./use-summary-view";
 interface CellDatum extends BuyCell {
   name: string;
   yesShare: number;
+  definitelyShare: number;
   maybeShare: number;
   noShare: number;
 }
@@ -27,11 +28,12 @@ function CellTooltip({ active, payload }: TooltipContentProps) {
     <TooltipBox
       title={`${c.watchName} at ${c.arm}% (${fmtRupees(c.usedPrice)})`}
       rows={[
-        { key: "y", color: VIZ.yes, label: `Yes (${fmtInt(c.yes)})`, value: fmtPct(c.yesShare) },
+        { key: "y", color: VIZ.yes, label: `Would buy (${fmtInt(c.yes)})`, value: fmtPct(c.yesShare) },
+        { key: "d", label: `of them definitely (${fmtInt(c.definitely)})`, value: fmtPct(c.definitelyShare) },
         { key: "m", color: VIZ.maybe, label: `Maybe (${fmtInt(c.maybe)})`, value: fmtPct(c.maybeShare) },
         { key: "x", color: VIZ.no, label: `No (${fmtInt(c.no)})`, value: fmtPct(c.noShare) },
       ]}
-      footer={`n = ${fmtInt(c.n)} · new price ${fmtRupees(c.newPrice)}`}
+      footer={`n = ${fmtInt(c.n)} · new ${fmtRupees(c.newPrice)} · market estimate ${fmtRupees(c.refPrice)}`}
     />
   );
 }
@@ -116,6 +118,7 @@ export function BuyTestCard({ className }: { className?: string }) {
     ...c,
     name: `${c.arm}% · ${fmtRupeesCompact(c.usedPrice)} · n=${c.n}`,
     yesShare: share(c.yes, c.n),
+    definitelyShare: share(c.definitely, c.n),
     maybeShare: share(c.maybe, c.n),
     noShare: share(c.no, c.n),
   }));
@@ -128,7 +131,7 @@ export function BuyTestCard({ className }: { className?: string }) {
       subtitle={
         s ? (
           <>
-            Each person sees only watches that fit their budget · arm = % of new price ·{" "}
+            Each person sees only watches that fit their budget · arm = % of the watch’s estimated market price · Yes = definitely + probably ·{" "}
             <span className="num">{fmtInt(totalAnswers)}</span> answers
           </>
         ) : null
@@ -141,8 +144,7 @@ export function BuyTestCard({ className }: { className?: string }) {
       notes={
         earlier > 0 ? (
           <p className="text-[11px] leading-4 text-muted">
-            <span className="num">{fmtInt(earlier)}</span> answers about watches from earlier survey versions are not charted (those prices were
-            placeholders).
+            <span className="num">{fmtInt(earlier)}</span> answers from earlier survey versions (other watches or price levels) are not charted.
           </p>
         ) : null
       }
@@ -150,21 +152,23 @@ export function BuyTestCard({ className }: { className?: string }) {
         .map((c) => `${c.watchName} ${c.arm}%: ${fmtPct(c.yesShare)} yes of ${c.n}`)
         .join("; ")}.`}
       table={{
-        columns: ["Watch × arm", "Used price", "n", "Yes", "Maybe", "No", "Yes %"],
+        columns: ["Watch × arm", "Price shown", "n", "Would buy", "Definitely", "Maybe", "No", "Would buy %", "Definitely %"],
         rows: cells.map((c) => [
           `${c.watchName} · ${c.arm}%`,
           fmtRupees(c.usedPrice),
           fmtInt(c.n),
           fmtInt(c.yes),
+          fmtInt(c.definitely),
           fmtInt(c.maybe),
           fmtInt(c.no),
           fmtPct(c.yesShare, 1),
+          fmtPct(c.definitelyShare, 1),
         ]),
       }}
     >
       <Legend
         items={[
-          { label: "Yes", color: VIZ.yes },
+          { label: "Would buy", color: VIZ.yes },
           { label: "Maybe", color: VIZ.maybe },
           { label: "No", color: VIZ.no },
         ]}

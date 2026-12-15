@@ -7,7 +7,7 @@ import { buyAnswers } from "../helpers/survey-answers";
 // The zod schema must accept the REAL payload that public/shared/survey-data.js
 // builds in the browser (LOCAL-BUILD-PLAN.md §7.5 unit test 1).
 
-const SELL_MIN_STOPS = [40, 50, 60, 70, 80, 90, 100]; // asserted against the slider below
+const SELL_MIN_STOPS = [30, 40, 50, 60, 70, 80, 90, 100]; // asserted against the slider below
 
 function question(api: WatchSurveyApi, id: string) {
   for (const s of api.steps) for (const q of s.questions) if (q.id === id) return q;
@@ -43,7 +43,7 @@ function ownerAnswers(api: WatchSurveyApi, sellAnswer: "yes" | "trade" | "either
     interest: opt(api, "interest", 0),
     whatsapp: { number: "", consent: true },
   };
-  if (sellAnswer === "low") a.sell_min_pct = 2; // stop index → 60%
+  if (sellAnswer === "low") a.sell_min_pct = 3; // stop index → 60%
   return a;
 }
 
@@ -178,10 +178,10 @@ describe("responseSchema rejects bad input", () => {
     expect(fieldErrors({ ...base(), sell_answer: "maybe" }).sell_answer).toBeDefined();
   });
 
-  it("buy_test answer outside yes/maybe/no", () => {
+  it("buy_test answer that is not an option", () => {
     const p = base();
     const bt = (p.buy_test as Record<string, unknown>[]).map((b) => ({ ...b }));
-    bt[0].answer = "definitely";
+    bt[0].answer = "certainly";
     expect(fieldErrors({ ...p, buy_test: bt }).buy_test).toBeDefined();
   });
 

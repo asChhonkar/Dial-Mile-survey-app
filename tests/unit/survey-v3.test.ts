@@ -73,10 +73,10 @@ describe("Buying page", () => {
     };
     for (const [budget, [lo, hi]] of Object.entries(RANGE)) {
       expect(BUDGETS).toContain(budget);
-      const rows = api.buyRows({ ...session({ budget }), buyPct: 65 });
+      const rows = api.buyRows({ ...session({ budget }), buyPct: 100 });
       expect(rows.length, budget).toBeGreaterThanOrEqual(2);
       expect(rows.length, budget).toBeLessThanOrEqual(3);
-      // within 20% of the band at the middle price level
+      // within 20% of the band at the middle price level (the market estimate)
       for (const r of rows) expect(r.usedPrice >= lo * 0.8 && r.usedPrice <= hi * 1.2, `${budget}: ${r.name} ${r.usedPrice}`).toBe(true);
     }
     expect(api.buyRows(session({ budget: NOT_BUYING }))).toEqual([]);
@@ -91,10 +91,10 @@ describe("Buying page", () => {
     }
   });
   it("changing the budget drops answers about watches no longer shown", () => {
-    const s = session({ budget: "Less than Rs 20k", buy_test: { "classic-dream": "yes", "seiko-5": "no" } });
-    s.answers.budget = "Rs 20k – 50k";
+    const s = session({ budget: "Rs 20k – 50k", buy_test: { "prx-quartz": "definitely", "prx-powermatic": "no" } });
+    s.answers.budget = "Rs 50k – 1 lakh";
     api.pruneHidden(s);
-    expect(s.answers.buy_test).toEqual({ "seiko-5": "no" });
+    expect(s.answers.buy_test).toEqual({ "prx-powermatic": "no" });
     const q = Q.get("buy_test")!;
     expect(api.validate(q, s.answers.buy_test, s.answers)).toMatch(/each watch/);
     s.answers.budget = NOT_BUYING;

@@ -55,6 +55,10 @@ export interface BuyWatch {
   id: string;
   name: string;
   newPrice: number;
+  /** Estimated pre-owned price in India for the card's standard condition (rupees). */
+  refPrice: number;
+  /** Where refPrice comes from. */
+  basis?: string;
   /** Budget answers for which this watch is shown in the price test. */
   budgets: string[];
 }
@@ -66,6 +70,11 @@ export interface SurveyConfig {
   sellPctArms: number[];
   buyPctArms: number[];
   buyWatches: BuyWatch[];
+  sellResale: Record<string, number>;
+  papersFactor: Record<string, number>;
+  buyingMargin: number;
+  buyStandard: string;
+  buyFacts: string;
 }
 
 export interface SurveySession {
@@ -80,7 +89,8 @@ export interface SurveySession {
   lastStep: string;
   honeypot?: string;
   consentAt?: string | null;
-  offerPaid?: number | null;
+  offerPaid?: string | null;
+  armsReused?: boolean;
 }
 
 export interface WatchSurveyApi {
@@ -92,7 +102,11 @@ export interface WatchSurveyApi {
   visibleQuestions(step: SurveyStep, answers: Record<string, unknown>): SurveyQuestion[];
   sellOffer(session: SurveySession): number | null;
   offerWatch(session: SurveySession): { brand: string | null; cost: string | null };
-  buyRows(session: SurveySession): { id: string; name: string; newPrice: number; usedPrice: number }[];
+  buyRows(session: SurveySession): { id: string; name: string; newPrice: number; refPrice: number; usedPrice: number }[];
+  /** Price-test answers that mean "would buy". */
+  buyYes: string[];
+  usedPrice(w: BuyWatch, pct: number): number;
+  fairOffer(answers: Record<string, unknown>): number | null;
   sliderLabel(q: SurveyQuestion, index: number, session?: SurveySession): string;
   validate(q: SurveyQuestion, value: unknown, answers?: Record<string, unknown>): string | null;
   toggleMulti(q: SurveyQuestion, current: unknown, option: string): string[];
@@ -110,6 +124,8 @@ export interface LoadOptions {
   /** Simulated location.search (drives getSrc). */
   search?: string;
   userAgent?: string;
+  /** Simulated browser storage (tests of the kept price levels). Default: empty, nothing kept. */
+  storage?: { getItem(k: string): string | null; setItem(k: string, v: string): void };
 }
 
 /** Fresh, isolated instance of window.WatchSurvey (no caching: options differ per call). */
@@ -127,7 +143,7 @@ export function loadWatchSurvey(opts: LoadOptions = {}): WatchSurveyApi {
     navigator: { userAgent: opts.userAgent ?? "node" },
     crypto: globalThis.crypto,
     console: { info: () => undefined, log: () => undefined },
-    localStorage: { getItem: () => null, setItem: () => undefined },
+    localStorage: opts.storage ?? { getItem: () => null, setItem: () => undefined },
   };
   const context = vm.createContext({
     window: fakeWindow,

@@ -56,7 +56,7 @@ function responseRow(key: keyof typeof ids, over: Record<string, unknown>) {
     last_step: "done",
     device: "mobile",
     sell_pct: null,
-    buy_pct: 65,
+    buy_pct: 100,
     city: "Gurugram",
     age: "25–34",
     owned_count: "None",
@@ -91,7 +91,7 @@ beforeAll(async () => {
     responseRow("t1", {
       ...OWNER,
       city: "Delhi",
-      sell_pct: 45,
+      sell_pct: 100,
       sell_offer: 22500,
       sell_answer: "yes",
       consent: true,
@@ -106,7 +106,7 @@ beforeAll(async () => {
       received_at: at(DAY, 10),
     }),
     responseRow("t2", { ip_hash: IP1, received_at: at(DAY, 11) }),
-    responseRow("t3", { ...OWNER, design: "A", sell_pct: 45, sell_offer: 22500, sell_answer: "low", sell_min_pct: 70, ip_hash: IP1, received_at: at(DAY, 12) }),
+    responseRow("t3", { ...OWNER, design: "A", sell_pct: 100, sell_offer: 22500, sell_answer: "low", sell_min_pct: 70, ip_hash: IP1, received_at: at(DAY, 12) }),
     responseRow("t4", { ip_hash: IP1, received_at: at(DAY, 13), whatsapp: null, consent: true, consent_at: at(DAY, 13) }),
     // DAY2: a speeder (20 s) who opted in
     {
@@ -220,7 +220,7 @@ describe("GET /api/dashboard/summary", () => {
       { day: DAY, completed: 4, started: 5 },
       { day: DAY2, completed: 1, started: 1 },
     ]);
-    const arm45 = s.sellArms.find((a) => a.arm === 45)!;
+    const arm45 = s.sellArms.find((a) => a.arm === 100)!;
     expect(arm45).toMatchObject({ n: 2, yes: 1, low: 1, never: 0, rate: 0.5 });
     expect(arm45.ciLow).toBeCloseTo(0.09453, 5);
     expect(s.sellArmsTooFew).toBe(true);
@@ -228,7 +228,7 @@ describe("GET /api/dashboard/summary", () => {
     expect(s.quality).toEqual({ speeders: 1, dupIp: 4, flagged: 5 });
     expect(s.city.rows.find((r) => r.key === "Delhi")!.n).toBe(1);
     expect(s.brandsWanted.rows.find((r) => r.key === "Omega")).toMatchObject({ n: 1, pct: 0.2 });
-    expect(s.buyTest.find((c) => c.watchId === "prx-quartz" && c.arm === 65)).toMatchObject({ n: 1, maybe: 1 });
+    expect(s.buyTest.find((c) => c.watchId === "prx-quartz" && c.arm === 100)).toMatchObject({ n: 1, maybe: 1 });
   });
 
   it("filter options and demoCount are unfiltered", async () => {

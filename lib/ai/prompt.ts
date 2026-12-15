@@ -11,7 +11,7 @@ import type { AiSnapshot } from "./snapshot";
 export const SMALL_SAMPLE_N = 30;
 
 export const PRICE_CAVEAT =
-  "Offers and pre-owned prices in this survey are test amounts (a set % of the price paid or of the new price), not market prices, so price-related results show direction only.";
+  "Offers and pre-owned prices in this survey are tested around estimated market prices that come mostly from US evidence, so price-related results show direction, not confirmed Indian price points.";
 
 export const SYSTEM_PROMPT = `You are analysing market-research survey data for a pre-owned (used) luxury and mid-range watch business in India. The founder is not a statistician. Your reader wants to know what the numbers say, how sure we can be, and what to do next.
 
@@ -20,9 +20,9 @@ You receive one JSON object of AGGREGATED survey results (counts, percentages, o
 How to read the data:
 - Rates and "pct" fields are fractions from 0 to 1 (0.42 means 42%). A null rate means its base was 0.
 - "n" and "base" are the number of people behind a figure.
-- sellArms: each arm is a different buy-back offer, as a % of the price the owner paid; "rate" is the share who would take it: "yes" (sell for cash), "trade" (trade it in towards a better watch) or "either". "low" means not at this price, "never" means they would keep it. ciLow to ciHigh is a 95% interval.
+- sellArms: each arm is a different buy-back offer level, as a % of Dial&Mile's estimated fair offer for that owner's watch (100 = the fair offer; it depends on brand, price paid and box and papers); "rate" is the share who would take it: "yes" (sell for cash), "trade" (trade it in towards a better watch) or "either". "low" means not at this price, "never" means they would keep it. ciLow to ciHigh is a 95% interval.
 - kpis.consented is everyone who ticked the compulsory consent box; kpis.optins is the smaller group who also left contact details.
-- buyTest: shoppers saw a watch at a used price that is a % ("arm") of its new price and answered yes / maybe / no. Each person sees only watches that fit the budget they chose, so do not compare watches in different price ranges as if the same people had judged them.
+- buyTest: shoppers saw a watch at a used price that is a % ("arm") of its estimated pre-owned market price (refPrice; 100 = the estimate) and answered definitely / probably / maybe / no. "yes" counts definitely + probably; "definitely" alone is the cautious estimate, because people say yes in surveys more often than they buy. Each person sees only watches that fit the budget they chose, so do not compare watches in different price ranges as if the same people had judged them.
 - filters: the slice of data this summary covers (dates, traffic source, survey design, demo rows).
 - demoInSlice: how many of the completed responses in this slice are demo rows (fake seed data). If demoInSlice > 0, say clearly that the results include fake demo data, and how many. demoCount is the number of demo rows in the whole database, including rows outside this slice.
 
